@@ -27,7 +27,7 @@ def find(ref):
     src = lines(path)
     if src is None: return None, "ファイルがない"
     if not sym: return 1, None
-    if "." in sym and not re.search(r"(?<!\w)" + re.escape(sym) + r"(?!\w)", "\n".join(src)):
+    if re.fullmatch(r"\w+\.\w+", sym) and find(path + "#" + sym.partition(".")[0])[0]:
         # 「外側.内側」: 外側の定義を見つけ、その後ろで最初に現れる内側の定義を指す
         outer, _, inner = sym.partition(".")
         n, why = find(path + "#" + outer)
