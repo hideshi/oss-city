@@ -27,6 +27,19 @@ def find(ref):
     src = lines(path)
     if src is None: return None, "ファイルがない"
     if not sym: return 1, None
+    if "." in sym and not re.search(r"(?<!\w)" + re.escape(sym) + r"(?!\w)", "\n".join(src)):
+        # 「外側.内側」: 外側の定義を見つけ、その後ろで最初に現れる内側の定義を指す
+        outer, _, inner = sym.partition(".")
+        n, why = find(path + "#" + outer)
+        if n is None: return None, why
+        d = re.compile(r"\b(fn|func|def|function|struct|class|enum|union|const|type)\s+" + re.escape(inner) + r"(?!\w)")
+        hit = next((j for j in range(n, len(src)) if d.search(src[j])), None)
+        if hit is None: return None, "外側の定義より後ろに内側の定義がない"
+        if text:
+            for j in range(hit, len(src)):
+                if text in src[j]: return j + 1, None
+            return None, "関数より後ろに指定の文がない"
+        return hit + 1, None
     word, best = re.compile(r"(?<!\w)" + re.escape(sym) + r"(?!\w)"), None
     for i, l in enumerate(src):
         if not word.search(l): continue
@@ -38,6 +51,8 @@ def find(ref):
             if not l[:1].isspace(): score += 3
             if DEF.match(l): score += 2
             if re.search(r"\b(struct|class|interface|enum|type)\s+" + re.escape(sym) + r"\s*[:{(<]", l): score += 5
+            if re.search(r"\b(fn|func|def|function)\s+" + re.escape(sym) + r"\s*[(<\[]", l): score += 5
+            if re.search(r"\bconst\s+" + re.escape(sym) + r"\s*=\s*(extern |packed )?(struct|enum|union)\b", l): score += 5
             # 宣言だけの行（; で終わる）は定義より下げる。複数行の引数は先まで見る
             j = i
             while j < min(i + 25, len(src)) and not re.search(r"[;{]", src[j]): j += 1
@@ -121,9 +136,18 @@ def body(ref, n):
     src = lines(ref.partition("#")[0])
     if "#" not in ref or not src or not n: return 0
     case = re.match(r"\s*case\b", src[n-1])
+    # 字下げされた定義（構造体の中のメソッドなど）は、同じ字下げの } までを数える
+    ind = re.match(r"[ \t]*", src[n-1]).group()
+    if ind and not case and re.search(r"\b(fn|func|def|function|struct|enum|union)\b", src[n-1]):
+        if not src[n-1].rstrip().endswith("{"): 
+            k = next((j for j in range(n-1, min(n+25, len(src))) if src[j].rstrip().endswith("{")), None)
+            if k is None: return 1
+        for j in range(n, min(n + 3000, len(src))):
+            if src[j].startswith(ind + "}"): return j - n + 2
+        return 1
     for j in range(n, min(n + 3000, len(src))):
         if src[j].startswith("}") or case and re.match(r"\s*case\b", src[j]) and j > n + 1: return j - n + 2
-        if not case and j < n + 2 and src[j-1].rstrip().endswith(";"): return 1
+        if not case and j < n + 2 and src[j-1].rstrip().endswith(";") and not src[n-1].rstrip().endswith("{"): return 1
     return 1
 
 cov = index.get("coverage")
