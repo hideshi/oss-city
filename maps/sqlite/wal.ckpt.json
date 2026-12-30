@@ -1,0 +1,7 @@
+{"parent": "wal.ckpt","pieces":[
+{"id": "wal.ckpt.limit", "name": "安全な範囲を決める", "at": [1, 0], "role": "読み手を追い越さない", "text": "共有メモリの読み取り印を1つずつ見て、使われている印のうち最も古い位置を上限にします。長く開いたままの読み取りがあると、ここで足止めされます。", "src": ["src/wal.c#walCheckpoint>mxSafeFrame = y"], "links": {"wal.snapshot": "読み取り印を調べる"}, "form": "gate"},
+{"id": "wal.ckpt.iter", "name": "ページ順に並べる", "at": [0, 0], "role": "同じページは最新の1枚だけ", "text": "WALは書いた順に並んでいるので、ページ番号順に並べ替え、重複は新しいほうだけ残します。本体への書き込み回数が減り、順番も揃います。", "src": ["src/wal.c#walIteratorInit", "src/wal.c#walMergesort"], "links": {"wal.ckpt.limit": "移す分があると分かったら用意する"}, "form": "tower"},
+{"id": "wal.ckpt.sync", "name": "WALを同期", "at": [2, 0], "role": "元をディスクに届ける", "text": "本体を書き換える前に、WALが確実にディスクへ届いたことを確かめます。途中で落ちても、WALからもう一度写せます。ジャーナル方式と同じ「先に控えを届ける」考え方です。", "src": ["src/wal.c#walCheckpoint>Sync the WAL to disk"], "links": {"wal.ckpt.limit": "範囲を決めた後に行う", "os.sync": "fsyncを頼む"}, "form": "station"},
+{"id": "wal.ckpt.copy", "name": "本体へ写す", "at": [0, 1, 2], "role": "1ページずつ書き込む", "text": "並べた順にWALから読み、本体の対応する場所へ書きます。範囲外の1枚は飛ばします。何度やっても結果は同じなので、途中で落ちてもやり直せます。", "src": ["src/wal.c#walCheckpoint>Iterate through the contents of the WAL"], "links": {"wal.ckpt.iter": "並んだ順に取り出す", "wal.ckpt.limit": "上限より後は飛ばす"}, "form": "factory"},
+{"id": "wal.ckpt.done", "name": "進み具合を記録", "at": [2, 1], "role": "どこまで移したかを共有する", "text": "WALを全部移せたときは本体も同期し、移した枚数を共有メモリに書きます。最後まで移っていれば、次に読む人はWALを見ずに済みます。", "src": ["src/wal.c#walCheckpoint>AtomicStore(&pInfo->nBackfill"], "links": {"wal.ckpt.copy": "写し終えてから書く"}, "form": "tower"}
+]}

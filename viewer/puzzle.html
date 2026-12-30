@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{PROJECT}}の組み立てパズル</title>
+<meta name="claude:search" content="{{PROJECT}}の内部構造を、ジグソーパズルのピースを1つずつはめながら学ぶ解説ページ。大きな領域で全体像を作り、各領域の中に入って部品を組み立てる。ピースごとに役割、つながり、ソースコードの該当行を示す。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a26);--ink:light-dark(#10222f,#eef4f7);--soft:light-dark(#4d5f6b,#a9bac5);--line:light-dark(#c9d2d8,#2c4152);--board:light-dark(#0f4a7a,#0a3355);--slot:#ffffff59;--go:#e5432d;--link:light-dark(#0b5a99,#7cc4f5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+header,#board,#read{padding-inline:max(16px,calc((100vw - 1320px)/2))}
+header{padding-block:20px 16px;display:grid;gap:6px 32px;grid-template-columns:minmax(0,1fr) minmax(0,300px);align-items:end}
+h1{margin:0;font-size:clamp(26px,4vw,40px);font-weight:900;line-height:1.15}
+#sum{margin:0;color:var(--soft)}
+#total{font-size:14px}#total b{font-size:22px}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--go)}
+#board{background:var(--board);padding-block:14px 22px;color:#fff}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:44px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0 4px}
+button:focus-visible,a:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+nav button{text-decoration:underline;text-underline-offset:4px}
+nav span.now{font-weight:700}
+#count{margin-left:auto;font-size:14px}
+#grid{position:relative}
+#grid svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.slot{fill:none;stroke:var(--slot);stroke-width:1.5;stroke-dasharray:4 5}
+.pc{transition:transform .55s cubic-bezier(.2,.9,.3,1.12),opacity .3s}
+.pc path{stroke:var(--board);stroke-width:2;transition:opacity .2s}
+.pc.sel path{stroke:#fff;stroke-width:4}
+.lb{position:absolute;padding:6px 10px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#10222f;line-height:1.3;min-height:0;transition:opacity .4s .15s}
+.lb.dark{color:#fff}.lb b{font-size:clamp(13px,1.5vw,18px);font-weight:700;overflow-wrap:anywhere}
+.lb small{font-size:13px;line-height:1.35;margin-top:3px}
+.lb em{font-style:normal;font-size:13px;margin-top:3px;font-weight:700}
+.dim{opacity:.28}
+#cross{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}#cross:empty{display:none}
+#cross p{width:100%;margin:0;font-size:14px}
+#cross button{background:#fff;color:#10222f;font-weight:700;border-radius:22px;padding:0 16px;font-size:14px}
+#cross button.sel{outline:3px solid #ffb300}
+#cross button:disabled{background:none;color:#ffffffa6;border:1.5px dashed var(--slot);cursor:default;font-weight:400}
+#ctl{display:flex;flex-wrap:wrap;gap:8px;padding-top:18px}
+#ctl button{border-radius:8px;padding:0 18px;border:1.5px solid #ffffff80}
+#ctl #next{background:var(--go);border-color:var(--go);font-weight:700;font-size:17px;min-height:52px;padding-inline:26px}
+#ctl button:disabled{opacity:.4;cursor:default}
+#read{padding-block:24px 56px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px 48px}
+#read h2{font-size:clamp(24px,3vw,32px);line-height:1.2;margin:0;font-weight:900}
+#read .role{font-size:18px;font-weight:700;margin:4px 0 12px}
+#read p{margin:0 0 14px;max-width:42em}
+#read h3{font-size:15px;margin:0 0 4px}
+#read ul{list-style:none;margin:0 0 20px;padding:0}
+#read li{padding:6px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.55}
+#read li button{color:var(--link);text-decoration:underline;text-underline-offset:3px;padding:0;min-height:0;font-weight:700;text-align:left}
+a{color:var(--link);overflow-wrap:anywhere}
+.enter{background:var(--ink);color:var(--bg);border-radius:8px;padding:0 20px;font-weight:700;margin:2px 8px 10px 0;min-height:48px}
+.no{border-top:1px solid var(--line);padding-top:12px}
+#foot{grid-column:1/-1;font-size:14px;color:var(--soft);border-top:1px solid var(--line);padding-top:14px;margin-top:12px}
+#say{display:none}
+@media(min-width:1000px){#two{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);background:linear-gradient(90deg,var(--board) 50%,var(--bg) 50%)}#board{padding-right:28px}#read{background:var(--bg);grid-template-columns:minmax(0,1fr);align-content:start;padding-left:32px;padding-block:20px 32px}}
+@media(max-width:999px){#ctl{position:sticky;bottom:0;background:var(--board);padding-block:10px;margin-bottom:-22px;border-top:1px solid #ffffff40}#say{display:block;flex:1 1 100%;margin:0;font-size:15px;line-height:1.6}#read .txt{display:none}}
+@media(max-width:760px){header,#read{grid-template-columns:minmax(0,1fr)}.lb{padding:4px 5px}#ctl #next{flex:1 1 100%;min-height:48px}#ctl button{flex:1;padding-inline:6px;font-size:14px}.lb small{display:none}}
+@media(max-width:480px){.lb b{font-size:11.5px}.lb em{font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><div><h1>{{PROJECT}}の組み立てパズル</h1><p id="sum"></p></div>
+<div id="total"></div></header>
+<div id="two"><section id="board" aria-label="盤面"><nav id="crumb"></nav><div id="grid"></div><div id="cross"></div>
+<div id="ctl"><p id="say" aria-hidden="true"></p><button id="next"></button><button id="back">1つ戻す</button><button id="all">全部はめる</button><button id="clear">最初から</button></div></section>
+<main id="read" aria-live="polite"></main></div>
+<script id="data" type="application/json">{{DATA}}</script>
+<script>{
+const D=JSON.parse(document.getElementById('data').textContent),$=i=>document.getElementById(i),KEY='osspuzzle:'+D.project;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const L=D.levels,P={},UP={};for(const k in L)for(const p of L[k]){P[p.id]=p;UP[p.id]=k}
+const TONES=[['#ffffff','#eaf1f5'],['#ffd43b','#ffc21a','#ffe07a'],['#ff7a5c'],['#8fd3ff','#6fc1f5','#b4e2ff'],['#17324a','#21435f']];
+const tone=id=>{let i=id;while(UP[i])i=UP[i];return P[i].tone??0};
+const TOTAL=Object.keys(P).length;
+let S={n:{'':1},lv:'',sel:L[''][0].id},drop='';
+const clamp=()=>{for(const k in L)S.n[k]=Math.max(0,Math.min(L[k].length,S.n[k]|0));if(!L[S.lv])S.lv='';const i=P[S.sel]?L[S.lv].indexOf(P[S.sel]):-1;if(i<0||i>=S.n[S.lv])S.sel=S.n[S.lv]?L[S.lv][S.n[S.lv]-1].id:''};
+const placed=id=>L[UP[id]].indexOf(P[id])<S.n[UP[id]];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* 盤面の形。隣り合う2つがリンクで結ばれていれば凸凹、なければ直線にする */
+const own=(a,b)=>(P[a].links[b]||P[b].links[a])&&(L[UP[a]].indexOf(P[a])>L[UP[b]].indexOf(P[b])?1:-1)||0;
+const knob=(x,y,dx,dy,len,k,r)=>{ /* 始点から(dx,dy)方向へlen進む辺。k=1は左手側へ凸 */
+  const nx=dy*k,ny=-dx*k,at=(t,h)=>`${(x+dx*t+nx*h).toFixed(1)} ${(y+dy*t+ny*h).toFixed(1)}`,m=len/2;
+  return k?`L${at(m-r*.55,0)}C${at(m-r*.2,r*.35)} ${at(m-r*1.15,r*.55)} ${at(m-r*.8,r*1.15)}C${at(m-r*.5,r*1.65)} ${at(m+r*.5,r*1.65)} ${at(m+r*.8,r*1.15)}C${at(m+r*1.15,r*.55)} ${at(m+r*.2,r*.35)} ${at(m+r*.55,0)}L${at(len,0)}`:`L${at(len,0)}`};
+const shape=(p,cell,cw,ch)=>{const [x,y,w=1]=p.at,r=Math.min(cw,ch)*.13;let d=`M${x*cw} ${y*ch}`;
+  const run=(row,dir)=>{const cs=[];for(let c=x;c<x+w;c++){const q=cell[c+','+row],l=cs[cs.length-1];l&&l.q===q?l.n++:cs.push({q,c,n:1})}
+    if(dir<0)cs.reverse();for(const s of cs){const k=s.q?own(p.id,s.q):0;d+=dir>0?knob(s.c*cw,y*ch,1,0,s.n*cw,k,r):knob((s.c+s.n)*cw,(y+1)*ch,-1,0,s.n*cw,k,r)}};
+  run(y-1,1);let q=cell[(x+w)+','+y];d+=knob((x+w)*cw,y*ch,0,1,ch,q?own(p.id,q):0,r);
+  run(y+1,-1);q=cell[(x-1)+','+y];d+=knob(x*cw,(y+1)*ch,0,-1,ch,q?own(p.id,q):0,r);return d+'Z'};
+let last='';
+const draw=()=>{const g=$('grid'),ps=L[S.lv].filter(p=>!p.cross),cell={};let W=0,H=0;
+  for(const p of ps){const [x,y,w=1]=p.at;for(let c=x;c<x+w;c++)cell[c+','+y]=p.id;W=Math.max(W,x+w);H=Math.max(H,y+1)}
+  const gw=g.clientWidth,cw=gw/W,ch=Math.max(gw<600&&H>4?64:76,Math.min(cw*.62,H>4?86:112));g.style.height=H*ch+'px';
+  const sel=P[S.sel],hot=sel&&sel.cross?new Set(sel.touches):null,t=TONES;
+  let slots='',pcs='',lbs='';ps.forEach((p,i)=>{const d=shape(p,cell,cw,ch),[x,y,w=1]=p.at,on=placed(p.id);
+    slots+=`<path class="slot" d="${d}"/>`;if(!on)return;
+    const T=t[tone(p.id)%t.length],f=T[i%T.length],dk=tone(p.id)===4,dm=hot&&!hot.has(p.id)?' dim':'',fly=p.id===drop,kids=L[p.id];
+    pcs+=`<g class="pc${p.id===S.sel?' sel':''}${dm}" data-p="${p.id}"${fly?` data-fly="1" style="transform:translate(${x<W/2?-40:40}px,-90px) rotate(${x<W/2?-7:7}deg);opacity:0"`:''}><path d="${d}" fill="${f}"/></g>`;
+    lbs+=`<button class="lb${dk?' dark':''}${dm}" data-p="${p.id}"${fly?' data-fly="1"':''} style="left:${x*cw}px;top:${y*ch}px;width:${w*cw}px;height:${ch}px${fly?';opacity:0':''}"><b>${esc(p.name)}</b>${cw*w>190?`<small>${esc(p.role)}</small>`:''}${kids?`<em>${S.n[p.id]}/${kids.length}</em>`:''}</button>`});
+  /* 選択中のピースは縁を見せるため最後に描く */
+  g.innerHTML=`<svg aria-hidden="true">${slots}<g>${pcs}</g></svg>${lbs}`;const s=g.querySelector('.pc.sel');if(s)s.parentNode.append(s);
+  const fl=g.querySelectorAll('[data-fly]');if(fl.length){g.getBoundingClientRect();requestAnimationFrame(()=>fl.forEach(e=>{if(e.matches('.pc'))e.style.transform='none';e.style.opacity=''}))}drop='';
+  const cr=L[S.lv].filter(p=>p.cross);$('cross').innerHTML=cr.length?`<p>層をまたぐピース。選ぶと、関わる領域だけが残ります。</p>`+cr.map(p=>`<button data-p="${p.id}" class="${p.id===S.sel?'sel':''}"${placed(p.id)?'':' disabled'}>${placed(p.id)?esc(p.name):'まだ'}</button>`).join(''):''};
+const trail=()=>{const r=[];let i=S.lv;while(i){r.unshift(i);i=UP[i]}return r};
+const url=(r,n)=>{const [f,s]=r.split('#');return[`${D.repo}/blob/${D.commit}/${f}${n>1?'#L'+n:''}`,f+(n>1?':'+n:''),s?s.split('>')[0]:'']};
+const go=(id,t)=>`<button data-go="${id}">${esc(t||P[id].name)}</button>`;
+const read=()=>{const lv=L[S.lv],n=S.n[S.lv],p=P[S.sel],end=n===lv.length,up=S.lv&&UP[S.lv];
+  const kids=lv.filter(q=>L[q.id]),next=kids.filter(q=>S.n[q.id]<L[q.id].length);
+  let h='';if(p){const k=L[p.id],here=[],far=[];
+    for(const t in p.links)(UP[t]===S.lv&&placed(t)?here:far).push(`<li>${go(t)}　${esc(p.links[t])}</li>`);
+    const back=lv.filter(q=>q!==p&&placed(q.id)&&q.links[p.id]).map(q=>`<li>${go(q.id)}　${esc(q.links[p.id])}</li>`);
+    h=`<div><h2>${esc(p.name)}</h2><p class="role">${esc(p.role)}</p><p class="txt">${esc(p.text)}</p>${p.without?`<p class="no"><b>これがないと</b>　${esc(p.without)}</p>`:''}${k?`<button class="enter" data-in="${p.id}">中を組み立てる（${k.length}ピース）</button>`:''}</div><div>`+
+    (here.length?`<h3>はまる相手</h3><ul>${here.join('')}</ul>`:'')+(back.length?`<h3>後からはまったピース</h3><ul>${back.join('')}</ul>`:'')+(far.length?`<h3>この盤面の外、またはこれから</h3><ul>${far.join('')}</ul>`:'')+
+    (p.touches?`<h3>関わる領域</h3><ul>${p.touches.map(t=>`<li>${go(t)}</li>`).join('')}</ul>`:'')+
+    `<h3>ソースコード</h3><ul>${p.src.map((r,i)=>{const u=url(r,p.lines[i]);return`<li><a href="${esc(u[0])}" target="_blank" rel="noopener">${esc(u[1])}</a> ${esc(u[2])}</li>`}).join('')}</ul></div>`}
+  else h=`<div><h2>${esc(S.lv?P[S.lv].name:D.project)}</h2><p>${esc(S.lv?P[S.lv].text:D.summary)}</p><p>「次のピース」を押すと、1つずつ解説しながらはめていきます。</p></div>`;
+  if(end)h+=`<div style="grid-column:1/-1"><h3>この盤面は完成です</h3>${next.length?`<p>${S.lv?'さらに中に入れるピースがあります。':'全体像ができました。気になる領域の中に入ってください。'}</p>`:''}${next.map(q=>`<button class="enter" data-in="${q.id}">${esc(q.name)}（${S.n[q.id]}/${L[q.id].length}）</button>`).join('')}${S.lv?`<button class="enter" data-up="1">${esc(up?P[up].name:'全体')}に戻る</button>`:''}</div>`;
+  $('say').innerHTML=p?`<b>${esc(p.name)}</b>　${esc(p.text)}`:'';$('read').innerHTML=h+`<div id="foot">対象は${esc(D.project)} ${esc(D.version)}、コミット${esc(D.commit.slice(0,10))}。凸凹でつながる隣同士は直接の関係があり、直線の隣同士にはありません。解説はAIが書いたものです。出典の場所は機械で照合していますが、文章の正しさまでは保証しません。</div>`};
+const render=()=>{clamp();save();const n=S.n[S.lv],lv=L[S.lv],sum=Object.values(S.n).reduce((a,b)=>a+b,0);
+  $('sum').textContent=D.summary;$('total').innerHTML=`<b>${sum}</b> / ${TOTAL} ピース<div class="bar"><i style="width:${100*sum/TOTAL}%"></i></div>`;
+  const tr=trail();$('crumb').innerHTML=['',...tr].map((i,k,a)=>{const t=i?P[i].name:'全体';return k===a.length-1?`<span class="now">${esc(t)}</span>`:`<button data-lv="${i}">${esc(t)}</button><span>›</span>`}).join('')+`<span id="count">${n} / ${lv.length}</span>`;
+  $('next').disabled=n>=lv.length;$('next').textContent=n>=lv.length?'この盤面は完成':'次のピースをはめる';$('back').disabled=!n;$('all').disabled=n>=lv.length;draw();read();
+  const h=S.sel?S.sel.replace(/\./g,'-'):'';if(h&&location.hash.slice(1)!==h){last=h;try{history.replaceState(null,'','#'+h)}catch(e){}}};
+const step=()=>{if(S.n[S.lv]<L[S.lv].length){S.sel=drop=L[S.lv][S.n[S.lv]++].id;render()}};
+const enter=i=>{S.lv=i;if(!S.n[i])S.n[i]=0;S.sel='';if(!S.n[i])step();else render();$('board').scrollIntoView({block:'start'})};
+const jump=id=>{S.lv=UP[id];S.sel=id;for(let i=id;i;i=UP[i])S.n[UP[i]]=Math.max(S.n[UP[i]]|0,L[UP[i]].indexOf(P[i])+1);render()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.p){S.sel=d.p;render();$('grid').querySelector(`button[data-p="${d.p}"]`)?.focus()}else if(d.go)jump(d.go);else if(d.in)enter(d.in);else if('up' in d){S.sel=S.lv;S.lv=UP[S.lv];render();$('board').scrollIntoView({block:'start'})}else if('lv' in d){let c=S.lv;while(c&&UP[c]!==d.lv)c=UP[c];S.lv=d.lv;S.sel=c;render()}});
+$('next').onclick=step;$('back').onclick=()=>{S.n[S.lv]--;S.sel='';render()};$('all').onclick=()=>{S.n[S.lv]=L[S.lv].length;S.sel='';render()};
+$('clear').onclick=()=>{S={n:{'':1},lv:'',sel:L[''][0].id};render()};
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='ArrowRight'){e.preventDefault();step()}else if(e.key==='ArrowLeft'&&S.n[S.lv]){e.preventDefault();$('back').onclick()}});
+const fromHash=()=>{const h=location.hash.slice(1),id=h.replace(/-/g,'.');if(h!==last&&Object.hasOwn(P,id)){jump(id);return true}};
+addEventListener('hashchange',fromHash);
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.n)S=s}catch(e){}
+clamp();if(!fromHash())render();
+let w=0;const ro=new ResizeObserver(()=>{const c=$('grid').clientWidth;if(c!==w){w=c;draw()}});ro.observe($('grid'));
+}</script></body></html>

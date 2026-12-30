@@ -1,0 +1,7 @@
+{"parent": "pcache","pieces":[
+{"id": "pcache.hdr", "name": "ページの見出し", "at": [0, 0], "role": "1ページ分の管理情報", "text": "ページ番号、参照数、ダーティかどうかの印などを持ちます。参照数が0でない間は、誰かが使っているので追い出せません。", "src": ["src/pcache.h#PgHdr"], "links": {"pager": "ページャがやり取りする単位"}, "form": "silo"},
+{"id": "pcache.fetch", "name": "取り出し", "at": [1, 0], "role": "番号からページを得る", "text": "あれば参照数を増やして返し、なければ新しい置き場を確保します。中身を読み込むのはここではなくページャの仕事です。", "src": ["src/pcache.c#sqlite3PcacheFetch", "src/pcache.c#sqlite3PcacheFetchFinish"], "links": {"pcache.hdr": "見出しを付けて返す"}, "form": "tank"},
+{"id": "pcache.lru", "name": "ハッシュ表と追い出し", "at": [0, 1, 2], "role": "実際の置き場所", "text": "番号で引くハッシュ表と、使われていないページを古い順に繋いだ一覧（LRU）です。上限に達すると、最も長く使われていないページを再利用します。この部品はアプリが丸ごと差し替えられます。", "src": ["src/pcache1.c#pcache1FetchNoMutex", "src/pcache1.c#pcache1Unpin"], "links": {"pcache.fetch": "置き場を探して返す", "pcache.hdr": "ページの直後に見出しも置く"}, "form": "tank"},
+{"id": "pcache.dirty", "name": "ダーティ一覧", "at": [2, 0], "role": "変更済みページの名簿", "text": "コミット時に書くべきページをここから集めます。書き込みが端から順に進むよう、渡す前にページ番号順に並べ替えます。", "src": ["src/pcache.c#pcacheManageDirtyList", "src/pcache.c#sqlite3PcacheDirtyList"], "links": {"pcache.hdr": "見出し同士を繋いで作る", "pcache.fetch": "変更されたページが移ってくる"}, "form": "tank"},
+{"id": "pcache.stress", "name": "場所不足への対処", "at": [2, 1], "role": "変更済みページを書き出してもらう", "text": "再利用できるページがないと、ダーティ一覧の古いほうから選び、ページャに書き出しを頼みます。同期が不要なページを優先し、余計なfsyncを避けます。", "src": ["src/pcache.c#sqlite3PcacheFetchStress"], "links": {"pcache.dirty": "追い出す相手を選ぶ", "pcache.lru": "空けてからもう一度確保する"}, "form": "tank"}
+]}

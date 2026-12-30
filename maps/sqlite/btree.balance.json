@@ -1,0 +1,6 @@
+{"parent": "btree.balance","pieces":[
+{"id": "btree.balance.main", "name": "判断役", "at": [0, 0, 2], "role": "どの直し方にするか選ぶ", "text": "今のページがあふれているか、空きすぎていれば直し、親へ移って同じ確認を繰り返します。問題がなくなった段で止まります。", "src": ["src/btree.c#balance"], "links": {"btree.insert": "挿入と削除の後に呼ばれる"}, "form": "gate"},
+{"id": "btree.balance.quick", "name": "右端への追加", "at": [0, 1], "role": "連番の挿入を速くする近道", "text": "行番号が増え続ける挿入では、あふれるのは必ず右端です。隣と分け合わず、新しいページを右に足して1件だけ入れます。続く挿入がそこを埋めてくれる見込みだからです。", "src": ["src/btree.c#balance_quick"], "links": {"btree.balance.main": "右端の葉があふれたとき選ばれる"}, "form": "factory"},
+{"id": "btree.balance.deeper", "name": "根を一段下げる", "at": [1, 1], "role": "木の高さが増える唯一の場面", "text": "根のページ番号はスキーマに書かれているので、根は動かせません。そこで中身を新しい子へ写し、根はその子だけを指す空のページにします。", "src": ["src/btree.c#balance_deeper"], "links": {"btree.balance.main": "根があふれたとき選ばれる"}, "form": "factory"},
+{"id": "btree.balance.nonroot", "name": "隣との再配分", "at": [0, 2, 2], "role": "最大3ページ分をまとめて詰め直す", "text": "左右の兄弟と合わせて全セルを集め、必要な枚数に割り振り直します。枚数は前後することがあり、親の仕切りも書き換えます。最も複雑な部分で、途中の失敗は全体の取り消しで救います。", "src": ["src/btree.c#balance_nonroot"], "links": {"btree.balance.deeper": "一段下げた後の子を分ける", "btree.balance.main": "それ以外のすべての場合"}, "form": "factory"}
+]}
