@@ -1,6 +1,8 @@
-# OSSの街（仮称・試作）
+# OSSの街
 
 ![Gitの街](docs/git.png)
+
+**街を開く：** [Git](https://hideshi.github.io/oss-city/git.html) ・ [SQLite](https://hideshi.github.io/oss-city/sqlite.html) ・ [Zeptun](https://hideshi.github.io/oss-city/zeptun.html)
 
 OSSの内部構造を3Dの街として見せる仕組みです。領域は街区、部品は建物、つながりは道路になります。見て回る、代表的な操作を荷物の動きで追う、解説を読みながら1棟ずつ建てる、の3通りで使えます。
 

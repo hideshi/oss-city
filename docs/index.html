@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OSSの街</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#fffdf6;color:#14233a;line-height:1.8}
+main{max-width:640px;margin:0 auto;padding:32px 20px}
+h1{font-size:28px;margin:0 0 8px}
+a.city{display:block;padding:16px 18px;margin:12px 0;border-radius:10px;background:#e9e5d6;color:#14233a;text-decoration:none;font-weight:700}
+a.city span{display:block;font-weight:400;font-size:14px}
+a.city:hover,a.city:focus{background:#ddd7c2}
+img{width:100%;border-radius:10px;margin:12px 0}
+@media(prefers-color-scheme:dark){body{background:#101a2a;color:#eef1f5}a.city{background:#22324a;color:#eef1f5}a.city:hover,a.city:focus{background:#2c4060}a{color:#8cc4ff}}
+</style>
+<main>
+<h1>OSSの街</h1>
+<p>OSSの内部構造を、3Dの街として歩けるようにしたものです。領域が街区、部品が建物、つながりが道路になっています。</p>
+<img src="git.png" alt="Gitの街の全景">
+<a class="city" href="git.html">Gitの街<span>177か所、操作5つ</span></a>
+<a class="city" href="sqlite.html">SQLiteの街<span>129か所、操作3つ</span></a>
+<a class="city" href="zeptun.html">Zeptunの街<span>99か所、操作5つ。コメントのないZigのコードから作ったもの</span></a>
+<p>作り方とソースは <a href="https://github.com/hideshi/oss-city">github.com/hideshi/oss-city</a> にあります。解説はAIが書いたもので、全文は確認していません。</p>
+</main>
+</html>
