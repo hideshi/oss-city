@@ -40,3 +40,7 @@ python3 scripts/build.py maps/zeptun zeptun -o docs/zeptun.html
 - 決まった道順を再生するもので、対象のOSSの内部状態は計算しない。
 - 解説と道順はAIが書いた。要点はソースと見比べたが、全文は確認していない。
 - Zeptunの地図は、作者の確認を受けていない。主なLinux向けの経路だけを読んでおり、macOSとWindows向けのコードは載せていない。
+
+## ライセンス
+
+MIT License。[LICENSE](LICENSE)を参照。地図が解説している各OSS（SQLite、Git、Zeptun）は、それぞれのライセンスに従います。このリポジトリには、それらのコードは含まれていません。
