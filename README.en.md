@@ -4,6 +4,8 @@
 
 ![Git City](docs/en/git.png)
 
+[▶ Watch the promo video (MP4, Japanese captions)](docs/oss-city-promo.mp4)
+
 **Open a city:** [Git](https://hideshi.github.io/oss-city/en/git.html) · [SQLite](https://hideshi.github.io/oss-city/en/sqlite.html) · [Zeptun](https://hideshi.github.io/oss-city/en/zeptun.html)
 
 OSS City shows the internals of an open source project as a 3D city. Areas become districts, parts become buildings, and connections become roads. There are three ways to use a city: look around it, follow a typical operation as a truck drives its route, or build it one building at a time while reading the explanations.
@@ -12,6 +14,8 @@ You give an AI a repository, it reads the source and writes a "map", and a scrip
 
 - `skills/oss-map/` the skill that analyzes a repository and writes a map (the skill text is in Japanese)
 - `skills/oss-tour/` the skill that guides you through a map one piece at a time (in Japanese)
+- `.claude/skills/` entry points so that Claude Code finds the skills automatically
+- `.agents/skills/` entry points so that Codex, Cursor and Antigravity find the skills automatically
 - `scripts/build.py` checks a map, resolves line numbers, and bundles everything into one HTML file (Python standard library only; its messages are in Japanese)
 - `viewer/city.html` the template for the 3D city (loads three.js 0.180.0 from a CDN)
 - `viewer/puzzle.html` the earlier version. `--view puzzle` gives a flat jigsaw puzzle (Japanese only)
@@ -20,6 +24,12 @@ You give an AI a repository, it reads the source and writes a "map", and a scrip
 - `maps/git/` the map of Git (177 places, 5 operations, v2.98.0)
 - `maps/zeptun/` the map of [Zeptun](https://github.com/Noisemux/zeptun) (99 places, 5 operations). A trial on newly published Zig code that has not a single comment line
 - `maps/<name>/en/` the English text for each map
+
+## Turn another project into a city with an AI coding tool
+
+Clone this repository and open the folder in Claude Code, Codex, Cursor or Antigravity. Give it the URL of the target repository and ask it to turn that project into a city; `oss-map` then becomes a candidate for automatic selection. To be sure it is used, name it explicitly: `/oss-map` in Claude Code, Cursor and Antigravity, or `$oss-map` in Codex. Pasting this repository's URL into a chat does not load its skills. The skill writes the map text in Japanese unless you ask for another language.
+
+## Rebuild the cities in this repository
 
 ```
 git clone https://github.com/sqlite/sqlite
