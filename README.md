@@ -1,6 +1,8 @@
 # OSSの街
 
-![Gitの街](docs/git.png)
+[![OSSの街の紹介動画を見る](docs/git.png)](docs/oss-city-promo.mp4)
+
+[▶ 紹介動画を見る（MP4）](docs/oss-city-promo.mp4)
 
 **街を開く：** [Git](https://hideshi.github.io/oss-city/git.html) ・ [SQLite](https://hideshi.github.io/oss-city/sqlite.html) ・ [Zeptun](https://hideshi.github.io/oss-city/zeptun.html)
 

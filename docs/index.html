@@ -11,12 +11,16 @@ a.city{display:block;padding:16px 18px;margin:12px 0;border-radius:10px;backgrou
 a.city span{display:block;font-weight:400;font-size:14px}
 a.city:hover,a.city:focus{background:#ddd7c2}
 img{width:100%;border-radius:10px;margin:12px 0}
+video{display:block;width:100%;border-radius:10px;margin:12px 0}
 @media(prefers-color-scheme:dark){body{background:#101a2a;color:#eef1f5}a.city{background:#22324a;color:#eef1f5}a.city:hover,a.city:focus{background:#2c4060}a{color:#8cc4ff}}
 </style>
 <main>
 <h1>OSSの街</h1>
 <p>OSSの内部構造を、3Dの街として歩けるようにしたものです。領域が街区、部品が建物、つながりが道路になっています。</p>
-<img src="git.png" alt="Gitの街の全景">
+<video controls preload="metadata" poster="git.png" aria-label="OSSの街の紹介動画">
+  <source src="oss-city-promo.mp4" type="video/mp4">
+  <a href="oss-city-promo.mp4">紹介動画を見る（MP4）</a>
+</video>
 <a class="city" href="git.html">Gitの街<span>177か所、操作5つ</span></a>
 <a class="city" href="sqlite.html">SQLiteの街<span>129か所、操作3つ</span></a>
 <a class="city" href="zeptun.html">Zeptunの街<span>99か所、操作5つ。コメントのないZigのコードから作ったもの</span></a>
