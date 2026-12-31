@@ -4,9 +4,9 @@
 
 ## 日本語
 
-[![OSSの街の紹介動画を見る](docs/git.png)](https://hideshi.github.io/oss-city/oss-city-promo.mp4)
+[![OSSの街の紹介動画を見る](docs/git.png)](docs/oss-city-promo.mp4)
 
-[▶ 紹介動画を見る（MP4）](https://hideshi.github.io/oss-city/oss-city-promo.mp4)
+[▶ 紹介動画を見る（MP4）](docs/oss-city-promo.mp4)
 
 **街を開く：** [Git](https://hideshi.github.io/oss-city/git.html) ・ [SQLite](https://hideshi.github.io/oss-city/sqlite.html) ・ [Zeptun](https://hideshi.github.io/oss-city/zeptun.html)
 
@@ -73,7 +73,7 @@ MIT License。[LICENSE](LICENSE)を参照。地図が解説している各OSS（
 
 ![Git City](docs/en/git.png)
 
-[▶ Watch the promo video (MP4, Japanese captions)](https://hideshi.github.io/oss-city/oss-city-promo.mp4)
+[▶ Watch the promo video (MP4, Japanese captions)](docs/oss-city-promo.mp4)
 
 **Open a city:** [Git](https://hideshi.github.io/oss-city/en/git.html) · [SQLite](https://hideshi.github.io/oss-city/en/sqlite.html) · [Zeptun](https://hideshi.github.io/oss-city/en/zeptun.html)
 
