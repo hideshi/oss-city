@@ -1,0 +1,95 @@
+{
+ "flows": {
+  "tcp": {
+   "name": "Carry one TCP connection (SOCKS5)",
+   "steps": [
+    "The app starts a connection. The first packet the OS sent into the TUN is read into a box borrowed from the pool.",
+    "The headers are read, and it turns out to be TCP.",
+    "The table lookup finds nothing. It is a SYN, so a new connection is started.",
+    "If the embedding app has registered a verdict function, it is asked whether this may go to the proxy.",
+    "The options and the amount carried per packet are settled, and the connection record is created.",
+    "\"Accepted\" is sent back before the destination is connected. The app starts sending its first data.",
+    "A connection to the destination is requested. This is SOCKS5, so it looks for a warmed connection.",
+    "There was one connection with the handshake already done. That one is used.",
+    "The destination request is sent. If data from the app has already arrived, it rides in the same write.",
+    "Meanwhile more data arrives from the app. Its sequence number is checked against the acceptable range.",
+    "The data that arrived is placed in the ring in order.",
+    "The proxy's reply, \"connected\", arrives.",
+    "The result is returned to the TCP connection that asked.",
+    "The data that had built up is passed upstream, and reading from upstream begins.",
+    "A TCP header is put on the server's reply. If the TUN accepts it, many packets' worth goes as one.",
+    "It is written to the TUN. To the app it looks as if it came directly from the server."
+   ]
+  },
+  "dns": {
+   "name": "Resolve a name and send UDP (fake IP)",
+   "steps": [
+    "The app sends a name query.",
+    "The headers are read, and it turns out to be UDP.",
+    "The destination is port 53, so it is caught.",
+    "A stand-in address is assigned to the name and an answer is built. Nothing is asked outside.",
+    "The answer is written to the TUN. The app receives the stand-in address.",
+    "Next the app sends UDP to the stand-in address. A session for this source is created.",
+    "The proxy is asked to relay UDP. Until that is ready, the data is held.",
+    "The stand-in address is turned back into the name, written into a header as the destination, and the data is sent.",
+    "A reply arrives through the proxy. The source is read from the header.",
+    "It checks whether a reply from this peer may be let through.",
+    "IP and UDP headers are added.",
+    "It is written to the TUN."
+   ]
+  },
+  "scale": {
+   "name": "Add a worker when things get busy",
+   "steps": [
+    "The measurement taken every 250 milliseconds shows a worker above 70% usage.",
+    "That has lasted four measurements and the machine has capacity to spare, so it decides to add one.",
+    "A new thread is started.",
+    "One more queue is added to the TUN. The OS starts sending part of the traffic to this queue.",
+    "The full kit for the new worker is created.",
+    "On the rebalance signal, the busy worker chooses connections to give away.",
+    "Reads and writes on the chosen connections are stopped, and their state is packed up and sent off.",
+    "The migration records arrive in the new worker's inbox.",
+    "The original worker leaves markers and forwards packets that crossed in transit.",
+    "Even after the markers are gone, stray packets are sent on to their owner.",
+    "It waits 1 second and then measures for 1.5 seconds. If throughput has risen by at least 10%, it carries on as is."
+   ]
+  },
+  "boot": {
+   "name": "Start up",
+   "steps": [
+    "The arguments of \"zeptun run\" are read.",
+    "If a configuration file is given, it is read. An unknown key stops it.",
+    "The specified items are laid over the base values.",
+    "The configuration is validated and the engine object is created.",
+    "It decides how many workers to start with.",
+    "The TUN is opened.",
+    "It negotiates with the OS so that large packets can be handled.",
+    "The TUN is given an address and an MTU.",
+    "The event loop method is chosen.",
+    "The number and size of buffers are estimated.",
+    "The workers are created and their threads started.",
+    "Each worker starts its cycle and reports that it is ready to read from the TUN.",
+    "After confirming everyone is ready, it moves on to setting up routes.",
+    "The dedicated routing table and rules are installed. From here the OS's traffic starts flowing into the TUN.",
+    "systemd-resolved is told, so that DNS queries come to the TUN as well.",
+    "It starts watching for a change of link."
+   ]
+  },
+  "system": {
+   "name": "Leave TCP to the kernel (system)",
+   "steps": [
+    "The app starts a connection.",
+    "It is TCP, and the configuration allows the kernel route. It is handed there first.",
+    "A temporary port number is assigned, and the mapping to the original destination is remembered.",
+    "The destination is rewritten to our own listening port.",
+    "The rewritten packet is put back into the TUN. The OS receives it as a connection addressed to itself.",
+    "The OS has established the connection. The original destination is looked up from the peer's port number.",
+    "A connection to the original destination is requested.",
+    "It reports that the connection is up.",
+    "The app side and the upstream side are joined, and data is carried.",
+    "For packets the OS sends back to the app, the source is rewritten to the original destination.",
+    "It is written to the TUN."
+   ]
+  }
+ }
+}

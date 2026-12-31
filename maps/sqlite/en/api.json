@@ -1,0 +1,65 @@
+{
+ "pieces": {
+  "api.open": {
+   "name": "Open a connection",
+   "role": "Creates the sqlite3 object",
+   "text": "sqlite3_open_v2 creates the struct that represents a connection, chooses the VFS to use, and opens the B-tree. The schema is not read yet. That is put off until it is first needed.",
+   "links": {
+    "btree": "Opens a B-tree for each database"
+   }
+  },
+  "api.prepare": {
+   "name": "prepare",
+   "role": "The entry point for translating SQL into instructions",
+   "text": "Given an SQL string, it runs everything from parsing through code generation in one go and returns an executable statement (sqlite3_stmt). A sqlite3_stmt is in fact the virtual machine's Vdbe struct.",
+   "links": {
+    "api.open": "Translates on top of a connection",
+    "parse": "Runs the parser"
+   }
+  },
+  "api.bind": {
+   "name": "bind",
+   "role": "Puts values into the ? slots",
+   "text": "A ? or :name in the SQL has been translated as a numbered variable. bind only writes a value into that numbered slot; nothing is translated again. The value is never interpreted as SQL, which also prevents SQL injection.",
+   "links": {
+    "api.prepare": "Inserts values into the translated statement"
+   }
+  },
+  "api.step": {
+   "name": "step",
+   "role": "Runs until the next row",
+   "text": "Each call turns the virtual machine and returns SQLITE_ROW when a row comes out, or SQLITE_DONE at the end. If it notices a schema change along the way, it re-translates the statement automatically and continues.",
+   "links": {
+    "api.prepare": "Re-translates a statement that has gone stale",
+    "vdbe.loop": "Turns the virtual machine"
+   }
+  },
+  "api.column": {
+   "name": "column",
+   "role": "Takes values out of the current row",
+   "text": "When step stops, the result is still in the virtual machine's registers. The column functions look there and return the value converted to the requested type. That is why the values are only valid until the next step.",
+   "links": {
+    "api.step": "Reads the registers of the row it stopped on"
+   }
+  },
+  "api.exec": {
+   "name": "exec",
+   "role": "A shortcut that runs everything",
+   "text": "A convenience function that just calls prepare, step, column and finalize in order. If the string holds several statements, it repeats until none are left. There is no special execution path.",
+   "links": {
+    "api.open": "Uses the connection",
+    "api.step": "Turns until there are no more rows",
+    "api.prepare": "Translates the statements one at a time"
+   }
+  },
+  "api.finish": {
+   "name": "reset and finalize",
+   "role": "Cleans up",
+   "text": "reset rewinds a statement to the start so it can be reused; finalize destroys it. A read statement left in the middle of execution keeps holding its lock or its old WAL version, so forgetting this affects other work.",
+   "links": {
+    "api.step": "Ends execution and tidies up",
+    "api.exec": "Always called at the end"
+   }
+  }
+ }
+}

@@ -1,0 +1,52 @@
+{
+ "pieces": {
+  "net.recv.cmds": {
+   "name": "Read the requests",
+   "role": "Which ref, from what, to what",
+   "text": "The sender first sends a list of \"ref, old value, new value\", then the pack. Because the old value is included, a crossed update can be noticed."
+  },
+  "net.recv.quar": {
+   "name": "Quarantine",
+   "role": "Receives into a separate place",
+   "text": "A temporary object store is created and written to. The original store is made readable as well, but ref changes are forbidden during quarantine, because a ref pointing to something that may be thrown away would be a problem.",
+   "links": {
+    "net.recv.cmds": "Receives the pack that follows"
+   }
+  },
+  "net.recv.check": {
+   "name": "Connectivity check",
+   "role": "Refuses incomplete history",
+   "text": "It walks from the new tips until it reaches existing refs. If something is missing, the update of that ref is rejected. It is the same check as on fetch.",
+   "links": {
+    "net.recv.quar": "Checks with the quarantined objects included"
+   }
+  },
+  "net.recv.pre": {
+   "name": "Pre-receive hook",
+   "role": "Judges the whole push at once",
+   "text": "The pre-receive hook is given every change. If it reports failure, everything is rejected. This is the standard place for server-side rules.",
+   "links": {
+    "net.recv.check": "Shows it only what is complete"
+   }
+  },
+  "net.recv.migrate": {
+   "name": "Accept for real",
+   "role": "Lifts the quarantine",
+   "text": "The objects are moved into the real store. This is done before refs move so that when another process sees a new ref, it can always see the content too.",
+   "links": {
+    "net.recv.pre": "Moved once permitted",
+    "net.recv.quar": "Takes over the content"
+   }
+  },
+  "net.recv.update": {
+   "name": "Move the refs",
+   "role": "One at a time, or all together",
+   "text": "It refuses things like an update to a checked-out branch, and moves each ref after passing the update hook. With --atomic everything is one transaction, and if any one fails, nothing is changed.",
+   "links": {
+    "net.recv.migrate": "Moves them once the content is visible",
+    "net.recv.cmds": "Answers each request",
+    "refs.tx": "Moves them after checking the old value"
+   }
+  }
+ }
+}

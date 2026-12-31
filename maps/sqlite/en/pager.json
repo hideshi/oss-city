@@ -1,0 +1,100 @@
+{
+ "pieces": {
+  "pager.state": {
+   "name": "State machine",
+   "role": "One value that says how far things have gone",
+   "text": "Seven states: OPEN, READER, four stages of writing, and ERROR. Each stage fixes \"which lock is held, and has the journal been synced\", so after a crash there is no doubt about what to do.",
+   "links": {
+    "os.lock": "Takes the lock that matches the stage"
+   }
+  },
+  "pager.get": {
+   "name": "Read a page",
+   "role": "Give a number, get the content",
+   "text": "It looks in the cache first, then the WAL, and only then reads the main file. The B-tree is not told where the page came from.",
+   "links": {
+    "pager.state": "Usable at READER or above",
+    "pcache.fetch": "Looks in the cache first",
+    "wal.find": "Asks whether the WAL has a newer version"
+   }
+  },
+  "pager.write": {
+   "name": "Permission to write",
+   "role": "Must be called before any change",
+   "text": "The B-tree asks for permission before it modifies a page. The pager saves the content as it is at that moment, then marks the page dirty. This \"save first\" order is what makes undo possible.",
+   "without": "The original content would be lost, and neither ROLLBACK nor crash recovery would be possible.",
+   "links": {
+    "pager.get": "Called on a page that has been loaded",
+    "pcache.dirty": "Puts it on the list of changed pages"
+   }
+  },
+  "pager.journal": {
+   "name": "Rollback journal",
+   "role": "Backup copies of pages before they change",
+   "text": "A file of page numbers, original contents and checksums. To avoid saving the same page twice, the saved page numbers are remembered in a bitmap. Not used in WAL mode.",
+   "links": {
+    "pager.write": "Receives the original content"
+   }
+  },
+  "pager.savepoint": {
+   "name": "Savepoints",
+   "role": "Backups for going back partway",
+   "text": "Used for SAVEPOINT and for undoing a single statement. The state partway through the changes is saved in a sub-journal, which allows both rolling back to that point and rolling back the whole transaction.",
+   "links": {
+    "pager.write": "Saves the intermediate state too when needed"
+   }
+  },
+  "pager.memjournal": {
+   "name": "In-memory journal",
+   "role": "No file while it is still small",
+   "text": "A component that keeps a journal in memory behind the same function table as a file. For the sub-journal, it can also spill to a real file once it passes a certain size.",
+   "links": {
+    "pager.savepoint": "Holds the sub-journal",
+    "pager.journal": "Also used for journal_mode=MEMORY"
+   }
+  },
+  "pager.playback": {
+   "name": "Playback",
+   "role": "Writes the backups back into the main file",
+   "text": "It reads the journal from the start and puts each page whose checksum matches back in its original place. ROLLBACK and crash recovery use the same code.",
+   "links": {
+    "pager.journal": "Reads the backups"
+   }
+  },
+  "pager.hot": {
+   "name": "Hot-journal detection",
+   "role": "Notices that the last run crashed",
+   "text": "A journal that is still there while nobody holds the write lock is proof that someone crashed midway. The next connection to read rolls it back before reading. No separate recovery procedure is needed.",
+   "links": {
+    "pager.state": "Checked before reading starts",
+    "pager.playback": "Rolls back when one is found"
+   }
+  },
+  "pager.commit": {
+   "name": "Commit",
+   "role": "Writes the main file in a strict order",
+   "text": "The backups are made durable on disk, then the main file is written, and once that has arrived too, the journal is removed. The order is fixed so that a crash at any instant leaves either the old state or the new one.",
+   "without": "The all-or-nothing promise would be broken right here.",
+   "links": {
+    "pager.journal": "Synced before the main file"
+   }
+  },
+  "pager.counter": {
+   "name": "Change counter",
+   "role": "Tells other connections about changes",
+   "text": "A number on the first page of the file is incremented on every write. A connection that starts reading looks at it and, if it differs from before, throws away its own cache. It is a way to notice changes without any communication.",
+   "links": {
+    "pager.commit": "Incremented on every commit"
+   }
+  },
+  "pager.stress": {
+   "name": "Early spill",
+   "role": "Makes room when the cache is short",
+   "text": "If the changes do not fit in the cache, dirty pages are written to the main file (or to the WAL in WAL mode) even before commit. When writing to the main file, the backup is synced first, so a crash midway can still be undone.",
+   "links": {
+    "pager.commit": "Uses the same sync and write components",
+    "pcache.stress": "Called from the cache"
+   }
+  }
+ }
+}

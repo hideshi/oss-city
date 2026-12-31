@@ -1,0 +1,89 @@
+{
+ "pieces": {
+  "net.refspec": {
+   "name": "Refspecs",
+   "role": "Maps their names to our names",
+   "text": "A rule such as \"put their refs/heads/* at our refs/remotes/origin/*\". A fetch moves these tracking refs first; your own branches do not move."
+  },
+  "net.transport": {
+   "name": "Choosing a route",
+   "role": "Decides how to talk from the URL",
+   "text": "Local paths, SSH and git:// are handled by built-in code; HTTP and others are left to helper programs. A bundle, everything in one file, can also be treated as the other side.",
+   "links": {
+    "net.refspec": "Receives what to fetch and what to send"
+   }
+  },
+  "net.http": {
+   "name": "HTTP",
+   "role": "Talks through a helper program",
+   "text": "It starts a separate program called git-remote-http and talks to it over standard input and output. HTTP disconnects after every exchange, so the needed state is sent again each time. Authentication is handled here too.",
+   "links": {
+    "net.transport": "Takes on HTTP"
+   }
+  },
+  "net.pkt": {
+   "name": "Pkt-lines",
+   "role": "Frames data with a length",
+   "text": "Each piece is preceded by its length as four hexadecimal digits. 0000 marks a boundary. Since there is no risk of reading too far, the pack data that follows can be handed straight to another process.",
+   "links": {
+    "net.http": "Has it carry the same framing"
+   }
+  },
+  "net.fetch": {
+   "name": "Fetch",
+   "role": "Negotiates, then receives what is missing",
+   "text": "It states the tips it wants, lists commits it has, and once common ground is found receives only the difference. Refs are moved after the checks finish. Inside, the steps are laid out in order.",
+   "links": {
+    "net.refspec": "Decides the tips it wants",
+    "net.transport": "Talks to the connected side"
+   }
+  },
+  "net.serve": {
+   "name": "Serving side",
+   "role": "Listens to requests and builds a pack",
+   "text": "In protocol version 2 it first advertises what it can do, then takes commands such as listing refs and fetching. Once it knows what is wanted and what the client has, it starts pack creation in another process and streams the result.",
+   "links": {
+    "net.fetch": "Answers the commits that were listed",
+    "pack.build": "Has a pack of just the difference built"
+   }
+  },
+  "net.index": {
+   "name": "Indexing a received pack",
+   "role": "Does not trust what was sent",
+   "text": "Only the pack arrives; no index is sent. Every object is reconstructed, its hash is computed, and the index is built locally. This doubles as the check of the content.",
+   "without": "Corrupted or substituted content would go straight into history.",
+   "links": {
+    "net.pkt": "Reads the incoming stream",
+    "net.serve": "Examines the pack that was built"
+   }
+  },
+  "net.push": {
+   "name": "Push",
+   "role": "Looks at the other side's tips and sends the difference",
+   "text": "The other side shows its list of refs first, so normally there is no negotiation: that list is taken as \"what they have\" and the difference is sent. If their tip is not in our history, the push would overwrite it, so it is refused.",
+   "links": {
+    "net.fetch": "Fetches first if refused",
+    "pack.build": "Has a pack of just the difference built"
+   }
+  },
+  "net.recv": {
+   "name": "Receiving",
+   "role": "Quarantines, then checks",
+   "text": "Incoming objects are first put in a quarantine area. Only after the connectivity check and the hooks pass are they moved into the real store and the refs moved.",
+   "without": "Even the content of rejected pushes would pile up on the server.",
+   "links": {
+    "net.push": "Receives the changes sent",
+    "net.serve": "A different program from fetch answers"
+   }
+  },
+  "net.partial": {
+   "name": "Partial copies",
+   "role": "Takes only what is needed",
+   "text": "--depth cuts history off partway and records the cut points. --filter leaves out large files and the like and fetches them when they are needed. Both leave a mark that says \"something missing here is not damage\".",
+   "links": {
+    "net.index": "Marks a pack received with omissions",
+    "net.recv": "Decides how to treat incomplete history"
+   }
+  }
+ }
+}

@@ -1,0 +1,70 @@
+{
+ "pieces": {
+  "refs.name": {
+   "name": "Name resolution",
+   "role": "From a short name to the full name",
+   "text": "Given main, it tries the name as is, then with refs/, refs/tags/, refs/heads/ and refs/remotes/ in front, in that order. If a tag and a branch share a name the tag is hit first, and a warning says the name is ambiguous."
+  },
+  "refs.head": {
+   "name": "HEAD",
+   "role": "The ref that points to the current branch",
+   "text": "Normally HEAD points not to a commit but to the name of a branch. That is why committing advances the branch and not HEAD. The state where it points straight to a commit is a detached HEAD.",
+   "links": {
+    "refs.name": "Redirects to another name"
+   }
+  },
+  "refs.front": {
+   "name": "Front desk",
+   "role": "Hides the differences between storage formats",
+   "text": "There is more than one way to store refs. Each format implements a fixed table of operations (read, change, list), and one is chosen according to the repository's configuration.",
+   "links": {
+    "refs.head": "Takes on the reading and writing"
+   }
+  },
+  "refs.loose": {
+   "name": "One file per ref",
+   "role": "41 characters of text",
+   "text": "In the default format a branch is a small file under .git/refs/heads/ with one line containing a hash. You can read it with cat.",
+   "links": {
+    "refs.name": "Uses the name as the path"
+   }
+  },
+  "refs.packed": {
+   "name": "Packed refs",
+   "role": "Refs that rarely move, in one file",
+   "text": "Thousands of tags as individual files would make listing slow. They are gathered in one sorted file called packed-refs. If an individual file exists, it takes priority.",
+   "links": {
+    "refs.loose": "Consulted when there is no individual file"
+   }
+  },
+  "refs.reftable": {
+   "name": "reftable",
+   "role": "A newer format of stacked tables",
+   "text": "Refs and their logs are added as small sorted tables stacked on top of each other and merged from time to time. Changing many refs at once does not rewrite everything. In this version it is used only when chosen.",
+   "links": {
+    "refs.front": "Swapped in as another format",
+    "refs.packed": "Removes the cost of rewriting"
+   }
+  },
+  "refs.log": {
+   "name": "reflog",
+   "role": "The record of how a ref moved",
+   "text": "Each time a ref changes, a line is added with the old hash, the new hash, the time and the reason. This is why a commit lost by reset can be recovered. It is a local-only record and is never sent.",
+   "without": "After a mistaken reset, there would be no way to know the hash to go back to.",
+   "links": {
+    "refs.loose": "Appended every time it moves"
+   }
+  },
+  "refs.tx": {
+   "name": "Transactions",
+   "role": "Moves several refs together",
+   "text": "Changes of the form \"if the old value is this, set the new value\" are collected and carried out in two phases, prepare and commit. If someone moved a ref between the read and the write, this is noticed and the transaction fails.",
+   "without": "If two people pushed at the same time, one change would silently disappear.",
+   "links": {
+    "refs.packed": "Also handles deletion from the packed list",
+    "refs.reftable": "Changes go through the same procedure",
+    "refs.log": "Writes the log along with it"
+   }
+  }
+ }
+}

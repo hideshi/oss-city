@@ -1,0 +1,81 @@
+{
+ "pieces": {
+  "planner.begin": {
+   "name": "Overall driver",
+   "role": "Plans, then opens the loops",
+   "text": "It runs the whole process: breaking up the conditions, collecting candidates, choosing the best combination, and writing the instructions for the loop entry. Its counterpart sqlite3WhereEnd writes the loop exit.",
+   "links": {
+    "codegen.select": "Receives FROM and WHERE"
+   }
+  },
+  "planner.split": {
+   "name": "Condition analysis",
+   "role": "Splits WHERE at each AND",
+   "text": "Conditions joined by AND are split into individual terms, and each is checked for whether an index could use it. It also adds usable terms, for example by turning BETWEEN into two inequalities and a prefix LIKE into a range condition.",
+   "links": {
+    "planner.begin": "Called first"
+   }
+  },
+  "planner.loops": {
+   "name": "Candidate building",
+   "role": "Lists the possible ways to read each table",
+   "text": "For each table in the FROM clause it creates candidates (WhereLoop) such as a full scan or a search on each index, with estimates of setup cost, run cost and output rows. Nothing is chosen at this point.",
+   "links": {
+    "planner.split": "Looks at the list of usable conditions"
+   }
+  },
+  "planner.stats": {
+   "name": "Statistics",
+   "role": "The basis for row estimates",
+   "text": "Running ANALYZE records, for each index, \"how many rows match one value on average\" in the sqlite_stat1 table. Without it the estimates use fixed defaults, so plans go wrong more easily on skewed data.",
+   "links": {
+    "planner.loops": "Tells it how many rows will match"
+   }
+  },
+  "planner.prune": {
+   "name": "Candidate pruning",
+   "role": "Drops candidates that clearly lose",
+   "text": "If, for the same table, there is already a candidate with the same or fewer prerequisites and the same or lower cost, the new one is not added. The aim is to cut the numbers before combinations are tried.",
+   "links": {
+    "planner.loops": "Screens each new candidate"
+   }
+  },
+  "planner.solver": {
+   "name": "Join-order search",
+   "role": "Chooses the cheapest path",
+   "text": "It adds one table at a time and carries forward only a fixed number of the best partial plans. It does not try every permutation. The number kept is 1 for one table, 5 for two, and 12 or 18 for three or more.",
+   "without": "Ten tables have more than 3.6 million orderings; planning alone would run out of time.",
+   "links": {
+    "planner.begin": "Called once the candidates are ready",
+    "planner.loops": "Combines the candidates",
+    "planner.prune": "Looks only at the candidates that remain"
+   }
+  },
+  "planner.code": {
+   "name": "Loop code",
+   "role": "Turns the chosen plan into instructions",
+   "text": "For each chosen candidate it writes instructions like \"jump here in the index and advance until the range ends\". The SEARCH and SCAN lines shown by EXPLAIN QUERY PLAN are produced here too.",
+   "links": {
+    "planner.begin": "Called in table order",
+    "vdbe": "Hands over Seek and Next instructions"
+   }
+  },
+  "planner.autoindex": {
+   "name": "Automatic index",
+   "role": "Builds an index on the spot when there is none",
+   "text": "For a join with no usable index, if the estimate says building one still pays off, an index that lasts only for the query is created. It is costed as one more candidate and competes fairly with the others.",
+   "links": {
+    "planner.solver": "Built if chosen as a candidate"
+   }
+  },
+  "planner.bloom": {
+   "name": "Bloom filter",
+   "role": "Rejects misses before searching",
+   "text": "The keys in the inner table are remembered in a small bit array. If the answer is \"definitely not there\", the B-tree search is skipped. Only when the answer is \"might be there\" is the real search done.",
+   "links": {
+    "planner.autoindex": "Filled while the automatic index is built",
+    "planner.code": "Inserts the test in front of the search"
+   }
+  }
+ }
+}

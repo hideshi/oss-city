@@ -1,0 +1,99 @@
+{
+ "pieces": {
+  "work.scan": {
+   "name": "Scan",
+   "role": "Finds untracked files",
+   "text": "It opens directories in turn and collects whatever is not in the index. A directory with no tracked file in it is reported as a single item by default, without going all the way inside."
+  },
+  "work.ignore": {
+   "name": "Ignore rules",
+   "role": "Reads .gitignore",
+   "text": "Sources are checked in this order: the command line, the .gitignore in each directory, then the shared exclude files. Within one list it checks from the last line back, so the last matching line wins.",
+   "links": {
+    "work.scan": "Decides whether to leave out what was found"
+   }
+  },
+  "work.ucache": {
+   "name": "Untracked cache",
+   "role": "Skips unchanged directories",
+   "text": "The modification time of a directory and the list of untracked files found there can be saved. If the time is the same, the previous result is used without opening the directory. This feature is enabled by configuration.",
+   "links": {
+    "work.ignore": "Throws the cache away if the rules change",
+    "work.scan": "Reduces the number of directories opened"
+   }
+  },
+  "work.attr": {
+   "name": "Attributes",
+   "role": "Decides how each path is treated",
+   "text": "It reads .gitattributes and decides: this file gets line-ending conversion, its diff is taken this way, it is merged that way. Not only conversion but also diff and merge consult it.",
+   "links": {
+    "work.scan": "Reads a file at each level, like the scan",
+    "merge.driver": "Tells it the merge method"
+   }
+  },
+  "work.convert": {
+   "name": "Conversion",
+   "role": "Between storage form and working form",
+   "text": "On the way in, content is normalized to storage form in this order: external filter, text encoding, line endings. On the way out, the reverse. Git LFS works by plugging into this external filter.",
+   "without": "A mere difference in line endings between Windows and Linux would make every line look changed.",
+   "links": {
+    "work.attr": "Asks which conversions to apply"
+   }
+  },
+  "work.write": {
+   "name": "Checkout",
+   "role": "Turns objects back into files",
+   "text": "It takes the content out, converts it to working form and writes it. The time and size of the file just written are saved in the index, so the next status does not need to read the content.",
+   "links": {
+    "work.convert": "Has it put into working form",
+    "odb": "Reads the content",
+    "stage.stat": "Passes on the state right after writing"
+   }
+  },
+  "work.switch": {
+   "name": "Switching",
+   "role": "Overlays trees and protects your work",
+   "text": "When switching branches, it walks the current tree and the target tree side by side and rewrites only the paths that differ. If that would clobber a file being edited, it stops without writing anything.",
+   "without": "Unsaved edits would silently vanish on every switch.",
+   "links": {
+    "work.write": "Requests only the files that change",
+    "stage": "Replaces it with the new table"
+   }
+  },
+  "work.parallel": {
+   "name": "Parallel checkout",
+   "role": "Divides a large number of files",
+   "text": "When configured, checkout is split among several worker processes. Symbolic links and files that use external filters are excluded, because order and safety cannot be guaranteed for them.",
+   "links": {
+    "work.write": "Takes on ordinary files only",
+    "work.switch": "Handles large checkouts"
+   }
+  },
+  "work.sparse": {
+   "name": "Sparse checkout",
+   "role": "Leaves out directories you do not need",
+   "text": "In a large repository, only the directories in use are placed in the working tree. Files not placed are marked, and are not considered \"deleted\".",
+   "links": {
+    "work.switch": "Files come and go by the same mechanism",
+    "stage.sparse": "Makes the table smaller too"
+   }
+  },
+  "work.trees": {
+   "name": "Multiple worktrees",
+   "role": "More working trees on one history",
+   "text": "git worktree gives each location its own HEAD and index and shares the objects and branches. Opening the same branch in two places is refused by default.",
+   "links": {
+    "work.switch": "Each location can be switched separately"
+   }
+  },
+  "work.sub": {
+   "name": "Submodules",
+   "role": "Pins another repository at one point",
+   "text": "The index records only the hash of the other repository's commit. The content is a separate repository. It is switched together with the parent only when asked, and that is done by running another Git inside it.",
+   "links": {
+    "work.trees": "Places an independent repository inside",
+    "work.switch": "Moves it along"
+   }
+  }
+ }
+}

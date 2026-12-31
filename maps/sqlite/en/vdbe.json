@@ -1,0 +1,81 @@
+{
+ "pieces": {
+  "vdbe.loop": {
+   "name": "Instruction loop",
+   "role": "Runs instructions one at a time",
+   "text": "There is one huge switch statement that branches on the opcode, does the work, and moves on. There are about 190 opcodes. When a row is ready, the loop exits back to the application, and the next step resumes where it left off.",
+   "without": "Everything SQLite executes passes through here.",
+   "links": {
+    "api.step": "Called on every step"
+   }
+  },
+  "vdbe.mem": {
+   "name": "Registers",
+   "role": "Boxes that hold typed values",
+   "text": "Instructions read values from numbered boxes (Mem) and write into them. A box can hold NULL, an integer, a real, text or a BLOB. SQLite's trait of attaching types to values and not to columns shows up in this struct.",
+   "links": {
+    "vdbe.loop": "Read and written by instructions"
+   }
+  },
+  "vdbe.cursor": {
+   "name": "Cursor",
+   "role": "The current position in a table or index",
+   "text": "A wrapper that lets real tables, sorters, virtual tables and anything else that yields rows in order be handled by the same kind of number. It also has a place to remember column offsets.",
+   "links": {
+    "vdbe.mem": "Placed in space borrowed from the registers",
+    "btree.cursor": "Wraps a B-tree cursor"
+   }
+  },
+  "vdbe.column": {
+   "name": "Column extraction",
+   "role": "Reads only the columns needed",
+   "text": "OP_Column reads the list of types at the start of the row up to the needed column and computes its offset. The result is remembered on the cursor, so later columns continue from there. This is why columns further back cost more.",
+   "links": {
+    "vdbe.cursor": "Reads the current row and remembers offsets"
+   }
+  },
+  "vdbe.record": {
+   "name": "Record format",
+   "role": "Turns one row into bytes",
+   "text": "A row is \"a list of type codes\" followed by \"a list of values\". Small integers take fewer bytes, and 0 and 1 take zero bytes in the value part. Comparisons proceed on the bytes as they are, without rebuilding the original values.",
+   "links": {
+    "vdbe.column": "Columns are located within this format",
+    "vdbe.mem": "Packs register values"
+   }
+  },
+  "vdbe.sorter": {
+   "name": "External sort",
+   "role": "Sorting that does not fit in memory",
+   "text": "Used for an ORDER BY that no index can satisfy, and for CREATE INDEX. Rows are first collected in memory; when that overflows, they are sorted and written to a temporary file, and at the end the runs are merged as they are read back.",
+   "links": {
+    "vdbe.record": "Compares and sorts the records as they are",
+    "vdbe.column": "Columns are read from the sorted rows"
+   }
+  },
+  "vdbe.frame": {
+   "name": "Subprograms",
+   "role": "Calls a trigger and returns",
+   "text": "While a trigger's instruction list runs, the current registers and cursors are saved in a frame and restored afterward. It is the same idea as a function call in an ordinary language.",
+   "links": {
+    "vdbe.loop": "Has an instruction to call and code to return"
+   }
+  },
+  "vdbe.halt": {
+   "name": "Halt",
+   "role": "Decides between commit and rollback",
+   "text": "Whether the instruction list ends or stops on an error, it always passes through here. In autocommit mode, if no other statement is in the middle of writing, it commits. On a constraint violation it may undo only that statement's changes.",
+   "links": {
+    "vdbe.loop": "Always passed through at the end"
+   }
+  },
+  "vdbe.tx": {
+   "name": "Transaction instruction",
+   "role": "Begins, and checks the schema",
+   "text": "Run at the start of a statement, it enters the read or write state. At the same time it checks the file's schema cookie and stops with SQLITE_SCHEMA if it differs from translation time. BEGIN is just an instruction that turns autocommit off.",
+   "links": {
+    "vdbe.halt": "Closes according to the autocommit state",
+    "btree.tx": "Asks the B-tree to begin"
+   }
+  }
+ }
+}

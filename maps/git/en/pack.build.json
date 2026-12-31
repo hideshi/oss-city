@@ -1,0 +1,68 @@
+{
+ "pieces": {
+  "pack.build.collect": {
+   "name": "Collect",
+   "role": "Decides what goes in",
+   "text": "From \"what is wanted\" and \"what the other side has\", it works out the difference in reachable objects. With bitmaps it uses those; otherwise it collects by walking history."
+  },
+  "pack.build.reuse": {
+   "name": "Reuse",
+   "role": "Uses existing deltas as they are",
+   "text": "If an object is already a delta in an existing pack, that is used without recomputing. Chains that form a loop or are too long are cut, however. On a server, part of a pack may be copied wholesale.",
+   "links": {
+    "pack.build.collect": "Examines what was collected"
+   }
+  },
+  "pack.build.sort": {
+   "name": "Sort",
+   "role": "By type, name, then size",
+   "text": "Objects of the same type, with similar names and close in size, end up next to each other. Larger ones come first. Larger usually means newer, so the new version is stored whole and the old version becomes the delta.",
+   "links": {
+    "pack.build.reuse": "Sorts what is left"
+   }
+  },
+  "pack.build.window": {
+   "name": "Try the neighbors",
+   "role": "Compares only with the previous 10",
+   "text": "Moving along the sorted list, it takes the few objects just before as candidate bases. The default is 10. Pairs too different in size are dropped before any computation. The work is shared among several threads.",
+   "links": {
+    "pack.build.sort": "Relies on closeness in the ordering"
+   }
+  },
+  "pack.build.depth": {
+   "name": "Chain length",
+   "role": "A trade-off with reading speed",
+   "text": "Stacking delta on delta makes things smaller, but everything has to be followed when reading. The default limit is 50 levels, and deeper bases are made less likely to be chosen.",
+   "links": {
+    "pack.build.window": "Constrains how bases are chosen",
+    "pack.build.reuse": "Checks the length of reused chains too"
+   }
+  },
+  "pack.build.island": {
+   "name": "Delta islands",
+   "role": "Never bases a delta on something hidden",
+   "text": "When several forks share one object store, basing a delta on something only one fork has would mean recomputing each time it is sent to another. Dividing objects into islands avoids this.",
+   "links": {
+    "pack.build.depth": "One more condition for choosing a base"
+   }
+  },
+  "pack.build.order": {
+   "name": "Write order",
+   "role": "Puts frequently read objects first",
+   "text": "The order for writing is decided separately from the order used to find deltas. Newer objects come first, and members of the same chain are kept close. The nearer the places read in succession, the faster the reads.",
+   "links": {
+    "pack.build.island": "With islands, arranges them in layers"
+   }
+  },
+  "pack.build.thin": {
+   "name": "Thin packs",
+   "role": "Uses what the other side has as bases",
+   "text": "Over the network, deltas whose bases the other side already has can be sent as well. The bases are left out, which makes the pack smaller; the receiving side adds the bases to make a pack that can be read by itself.",
+   "links": {
+    "pack.build.order": "Writes without including the bases",
+    "pack.build.depth": "Adds the other side's objects as base candidates",
+    "net": "Reduces the traffic"
+   }
+  }
+ }
+}

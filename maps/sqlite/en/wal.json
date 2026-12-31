@@ -1,0 +1,70 @@
+{
+ "pieces": {
+  "wal.frame": {
+   "name": "WAL file",
+   "role": "A file of pages as they are after the change",
+   "text": "Where the journal saves the \"before\", the WAL stacks up the \"after\". Every frame carries a page number and a checksum, and only the last frame of a commit carries the commit mark."
+  },
+  "wal.append": {
+   "name": "Append",
+   "role": "Adds a commit at the end",
+   "text": "The changed pages are appended in order, and the last frame gets the commit mark. The main file is not touched, and because it does not need to be written, commits are faster.",
+   "links": {
+    "wal.frame": "Appends at the end",
+    "pager.commit": "Takes over commit in WAL mode"
+   }
+  },
+  "wal.index": {
+   "name": "WAL index",
+   "role": "Which page is in which frame",
+   "text": "A hash table kept in shared memory (the -shm file), divided into blocks of about 4,000 frames. If it is lost it can be rebuilt from the WAL itself, so it is never synced.",
+   "links": {
+    "wal.append": "Registers the appended positions",
+    "os.shm": "Kept in shared memory"
+   }
+  },
+  "wal.find": {
+   "name": "Find a page",
+   "role": "Chooses the newest version visible to this reader",
+   "text": "It probes the hash tables from the newest block to the oldest and picks the last frame at or below the reader's own \"up to here\" mark. If none is found, the main file is read.",
+   "links": {
+    "wal.index": "Probes the hash table"
+   }
+  },
+  "wal.snapshot": {
+   "name": "Snapshot",
+   "role": "Fixes the moment reading began",
+   "text": "At the start of a read it records \"up to which WAL frame to look\" and keeps to that until the end. Whatever anyone appends later has no effect. The record is kept in the read marks in shared memory; there are five by default.",
+   "without": "Data would change in the middle of a read, and results would be inconsistent.",
+   "links": {
+    "wal.find": "Supplies the range that may be seen"
+   }
+  },
+  "wal.recover": {
+   "name": "Index recovery",
+   "role": "Rereads the WAL after a crash",
+   "text": "If the index header is damaged or missing, the WAL is read from the start, checksums are verified, and the index is rebuilt up to the last commit mark. A tail with no mark is treated as if it never happened.",
+   "links": {
+    "wal.frame": "Verifies from the start",
+    "wal.snapshot": "Done before reading starts, if needed"
+   }
+  },
+  "wal.ckpt": {
+   "name": "Checkpoint",
+   "role": "Moves WAL content into the main file",
+   "text": "To stop the WAL growing forever, the accumulated pages are copied into the main file. By default this runs automatically after a commit that takes the WAL past 1,000 frames. If a reader is looking at an old version, it stops short of that point.",
+   "without": "The WAL would grow without limit, and reads would slow down too.",
+   "links": {
+    "wal.snapshot": "Does not go past a reader's position"
+   }
+  },
+  "wal.restart": {
+   "name": "Restart from the top",
+   "role": "Reuses the WAL",
+   "text": "Once everything has been moved to the main file and no reader is looking at the WAL, the next writer overwrites it from the start. A number called the salt is changed, so leftover old frames are not mixed up with new ones.",
+   "links": {
+    "wal.ckpt": "Possible after everything has been moved"
+   }
+  }
+ }
+}

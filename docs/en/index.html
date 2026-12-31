@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OSS City</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#fffdf6;color:#14233a;line-height:1.6}
+main{max-width:640px;margin:0 auto;padding:32px 20px}
+h1{font-size:28px;margin:0 0 8px}
+a.city{display:block;padding:16px 18px;margin:12px 0;border-radius:10px;background:#e9e5d6;color:#14233a;text-decoration:none;font-weight:700}
+a.city span{display:block;font-weight:400;font-size:14px}
+a.city:hover,a.city:focus{background:#ddd7c2}
+img{width:100%;border-radius:10px;margin:12px 0}
+h2{font-size:21px;margin:28px 0 8px}
+ol{padding-left:1.5em}
+li{margin:6px 0}
+@media(prefers-color-scheme:dark){body{background:#101a2a;color:#eef1f5}a.city{background:#22324a;color:#eef1f5}a.city:hover,a.city:focus{background:#2c4060}a{color:#8cc4ff}}
+</style>
+<main>
+<p style="text-align:right;margin:0"><a href="../" lang="ja">日本語</a></p>
+<h1>OSS City</h1>
+<p>OSS City analyzes the source code of an open source project and shows its internals as a 3D city you can explore. Areas are districts, parts are buildings, and connections are roads. Walking the city gives you a map of the whole codebase and lets you follow how typical operations flow through it.</p>
+<img src="git.png" alt="A view of the whole Git city">
+<p><a href="../oss-city-promo.mp4">Watch the promo video</a> (MP4, Japanese captions)</p>
+<h2>Walk a city first</h2>
+<p>Open one of the cities below and drag to move around. You can also play back how an operation flows.</p>
+<a class="city" href="git.html">Git City<span>177 places, 5 operations</span></a>
+<a class="city" href="sqlite.html">SQLite City<span>129 places, 3 operations</span></a>
+<a class="city" href="zeptun.html">Zeptun City<span>99 places, 5 operations. Built from Zig code that has no comments</span></a>
+<h2>Turn another project into a city</h2>
+<ol>
+  <li>Clone <a href="https://github.com/hideshi/oss-city">this repository</a> and open it in an AI coding tool such as Claude Code, Codex, Cursor or Antigravity.</li>
+  <li>Give it the URL of the target repository and ask it to turn that project into a city.</li>
+  <li>Open the generated HTML in a browser and explore the city.</li>
+</ol>
+<p>How it is made, and the source, are at <a href="https://github.com/hideshi/oss-city">github.com/hideshi/oss-city</a>. The explanations were written by AI, first in Japanese and then translated into English, and have not been checked in full.</p>
+</main>
+</html>

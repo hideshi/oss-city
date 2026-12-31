@@ -1,0 +1,51 @@
+{
+ "pieces": {
+  "refs.tx.queue": {
+   "name": "Queue",
+   "role": "Books the changes",
+   "text": "Updates, creations, deletions and verifications are queued on the transaction. Each can carry the condition \"the old value should have been this\". A transaction that changes the same ref twice is rejected."
+  },
+  "refs.tx.hook": {
+   "name": "Ask the hook",
+   "role": "A chance to stop it from outside",
+   "text": "The reference-transaction hook is called before preparing, after preparing, on commit and on abort. If it reports failure at any stage up to prepared, the transaction is aborted.",
+   "links": {
+    "refs.tx.queue": "Passes the queued list"
+   }
+  },
+  "refs.tx.lock": {
+   "name": "Lock",
+   "role": "Locks each ref",
+   "text": "\"name.lock\" is created for every ref to be changed. When the branch HEAD points to is being changed, an extra change is added so that HEAD's log is updated as well.",
+   "links": {
+    "refs.tx.hook": "Starts if not stopped"
+   }
+  },
+  "refs.tx.check": {
+   "name": "Verify the old value",
+   "role": "Rereads after locking",
+   "text": "With the lock held, the current value is read and compared with the condition. If it differs, someone moved the ref first. In the opposite order, the ref could be changed right after the check.",
+   "without": "An intervening update would go unnoticed, and someone else's change would be overwritten.",
+   "links": {
+    "refs.tx.lock": "Reads after taking the lock"
+   }
+  },
+  "refs.tx.write": {
+   "name": "Write and rename",
+   "role": "Commits the updates first",
+   "text": "The reflog is written first, then the lock file is renamed to the real name. With several files, each is renamed separately, so in this format an intermediate state can be visible.",
+   "links": {
+    "refs.tx.check": "Writes once every condition has passed"
+   }
+  },
+  "refs.tx.del": {
+   "name": "Deletions last",
+   "role": "Protects what is alive first",
+   "text": "Deletions are done after all updates are complete. The ref is removed from the packed list first and its individual file afterward. In the opposite order, an old value left in the packed list would come back to life for a moment.",
+   "links": {
+    "refs.tx.write": "Done after the updates",
+    "refs.packed": "Removes it from the packed list too"
+   }
+  }
+ }
+}

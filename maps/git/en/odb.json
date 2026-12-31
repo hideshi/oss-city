@@ -1,0 +1,79 @@
+{
+ "pieces": {
+  "odb.types": {
+   "name": "Four types",
+   "role": "The parts history is built from",
+   "text": "File content is a blob, a directory is a tree, a record of a point in time is a commit, and a named marker is a tag. A tree points by hash to blobs and other trees; a commit points to a tree and its parents. A blob does not know its file name."
+  },
+  "odb.hash": {
+   "name": "Naming",
+   "role": "Hashes the content with its type and size",
+   "text": "A short header, \"type size\", is put in front of the content, and the hash of the whole is the name. The default is SHA-1, using an implementation that detects collision attacks. SHA-256 repositories can be created too.",
+   "without": "Identical content could not be recognized, and tampering would go unnoticed.",
+   "links": {
+    "odb.types": "The type is part of the name calculation"
+   }
+  },
+  "odb.front": {
+   "name": "Front desk",
+   "role": "Hides how things are stored",
+   "text": "A reader just passes a hash and does not know where or in what form the object is kept. On the write side, if the same name already exists, nothing is written.",
+   "links": {
+    "odb.hash": "Stores and fetches by name"
+   }
+  },
+  "odb.loose": {
+   "name": "One file per object",
+   "role": "Where things go right after writing",
+   "text": "The compressed content is placed in a directory named by the first two characters of the hash. It is written to a temporary file and given its real name only when complete, so a half-written object is never visible. Writing is quick, but large numbers are a disadvantage.",
+   "links": {
+    "odb.hash": "Uses the hash as the file name",
+    "odb.types": "Stores them one at a time"
+   }
+  },
+  "odb.search": {
+   "name": "Search order",
+   "role": "Packs first, loose objects after",
+   "text": "It checks all the packs first, then the one-file-per-object store. If the object is not found, it rereads the list of packs and searches once more, because another process may have just repacked.",
+   "links": {
+    "odb.front": "Asked by the front desk",
+    "odb.loose": "Looked at if not in a pack",
+    "pack": "Checked first"
+   }
+  },
+  "odb.alt": {
+   "name": "Alternates",
+   "role": "Also looks in another repository's store",
+   "text": "Write a location in a file called alternates, and the objects there can be read as if they were your own. Copies on the same machine stay small, but deleting the lender breaks the borrower.",
+   "links": {
+    "odb.search": "Adds places to search"
+   }
+  },
+  "odb.mem": {
+   "name": "Parsed-object table",
+   "role": "One struct per hash",
+   "text": "Walking history meets the same commit many times. A table from hash to struct prevents rereading. The \"already seen\" marks are put on these structs too.",
+   "links": {
+    "odb.loose": "Holds the result of reading"
+   }
+  },
+  "odb.replace": {
+   "name": "Replace",
+   "role": "Shows something else at read time only",
+   "text": "Objects cannot be changed, but a mapping \"read this one in place of that one\" can be registered as a ref. The original remains, so it can be undone at any time.",
+   "links": {
+    "odb.search": "Swaps the hash before searching",
+    "refs": "Keeps the mapping as refs"
+   }
+  },
+  "odb.lazy": {
+   "name": "Fetch on demand",
+   "role": "Fetches when it turns out to be needed",
+   "text": "In a repository cloned with content left out, an object that cannot be found may be perfectly normal. Only if there is a promise from the remote does Git go and get it at the moment it is read.",
+   "links": {
+    "odb.alt": "Kicks in when it is nowhere to be found",
+    "net.partial": "Asks later for what was left out"
+   }
+  }
+ }
+}

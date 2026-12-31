@@ -1,0 +1,90 @@
+{
+ "flows": {
+  "commit": {
+   "name": "git add, then commit",
+   "steps": [
+    "\"git add\" is accepted and its handler is called.",
+    "File times and sizes are compared with the saved values. Only changed files go on.",
+    "Line endings and the like are normalized to storage form.",
+    "A hash is computed from the content. This becomes the object's name.",
+    "It is compressed and stored as one file. The content is already stored before commit.",
+    "A new index recording the path-to-hash mapping is saved. That is the end of add.",
+    "Next is \"git commit\". What will be committed is fixed.",
+    "It is shown to the pre-commit hook. If the hook fails, everything stops here.",
+    "Trees for each directory are built from the flat table.",
+    "Unchanged directories are covered by the hashes saved earlier.",
+    "The message is written in the editor.",
+    "Tree, parents, author and message are put together and the commit is stored. Nothing points to it yet.",
+    "A lock file is created in order to move the branch.",
+    "It checks that the branch is still at the parent seen earlier.",
+    "The log is written and the file is renamed. At this instant the commit enters history.",
+    "The index is finalized, and maintenance is started if needed."
+   ]
+  },
+  "fetch": {
+   "name": "Bring in changes with git fetch",
+   "steps": [
+    "It decides which branches to fetch and where to track them locally.",
+    "From the URL, it chooses how to talk: SSH, HTTPS and so on.",
+    "The other side sends its list of branches and hashes.",
+    "It states the tips it wants and the commits it already has.",
+    "This is the other side's job. It checks whether it knows the commits that were listed.",
+    "Common ground is found, and the difference is settled.",
+    "On the other side, the missing objects are collected.",
+    "Similar objects are turned into deltas and packed small.",
+    "The data is delivered in length-prefixed packets.",
+    "The incoming pack is received. If it is small, it is unpacked and stored.",
+    "For a large pack, everything is reconstructed and hashed, and the index is built locally.",
+    "It checks that the new tips connect to the local history with nothing missing.",
+    "Finally, tracking refs such as origin/main are moved. Your own branches do not move."
+   ]
+  },
+  "switch": {
+   "name": "Switch branches",
+   "steps": [
+    "\"git switch\" is accepted.",
+    "The target commit is found from the branch name.",
+    "The current tree, the target tree and the index are walked side by side in name order.",
+    "Directories with the same hash are passed over without looking inside.",
+    "For each path that differs, it decides whether to rewrite it or carry it over.",
+    "It checks that no file being edited would be clobbered. If there is a problem, it stops without writing anything.",
+    "The checks are done, so it starts by removing files that are no longer needed.",
+    "The content of the new files is looked up, first in the packs, then among the loose objects.",
+    "The delta chain is followed to reconstruct the content.",
+    "Line endings and the like are converted to working form.",
+    "The file is written, and its time and size are saved in the index.",
+    "The new index is finalized.",
+    "HEAD is pointed at the new branch."
+   ]
+  },
+  "merge": {
+   "name": "Merge a branch",
+   "steps": [
+    "It checks whether just advancing the branch would do. This time both sides have changes.",
+    "It walks back from the two tips and finds the common ancestor.",
+    "The three trees (ancestor, ours, theirs) are walked at once.",
+    "Files renamed on one side are found, and the other side's edits are carried to the new location.",
+    "Rename detection starts with pairs whose content hashes are equal.",
+    "The result is decided path by path.",
+    "For a file both sides changed, the two diffs are overlaid.",
+    "The diffs are taken using rare lines as landmarks.",
+    "The resulting files and trees are stored. The working tree has not been touched yet.",
+    "The working tree is moved to the finished tree.",
+    "Places that could not be resolved get markers, and three versions are left in the index."
+   ]
+  },
+  "log": {
+   "name": "View the history of one file",
+   "steps": [
+    "\"HEAD\" or \"main~3\" is turned into a commit hash.",
+    "The branch HEAD points to is read to settle the starting point.",
+    "The newest commit is taken out and its parents are added to the queue.",
+    "Parents and dates are read quickly from the commit-graph.",
+    "Commits that did not change the file are skipped using the filters alone.",
+    "Commits that may have changed it are confirmed by comparing with the parent.",
+    "The comparison only enters directories whose hashes differ.",
+    "Commits where it changed are displayed in the chosen format."
+   ]
+  }
+ }
+}

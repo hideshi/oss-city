@@ -1,0 +1,85 @@
+{
+ "pieces": {
+  "upstream.dial": {
+   "name": "Dialing",
+   "role": "Decides where and how to connect",
+   "text": "If the destination is a fake IP it is turned back into a name, and if it is addressed to DNS it is redirected as needed. With SOCKS5, a pre-warmed connection is used if there is one; otherwise a new connection is made. A deadline timer is armed as well.",
+   "links": {
+    "upstream.warm": "Gets a warmed connection",
+    "upstream.protect": "Has the new socket protected",
+    "upstream.handshake": "Starts the handshake",
+    "upstream.pipeline": "Sends the request right away"
+   }
+  },
+  "upstream.protect": {
+   "name": "Socket protection",
+   "role": "Keeps outbound traffic out of the TUN",
+   "text": "Outbound sockets are set up so that they do not go through the TUN. On Linux a mark number is set, on macOS and Windows the outgoing interface is specified, and on Android a function of the app does the protecting."
+  },
+  "upstream.handshake": {
+   "name": "SOCKS5 handshake",
+   "role": "Authenticates and states the destination",
+   "text": "SOCKS5 proceeds in order: method offer, authentication if required, then the destination request. A reply can arrive cut off partway, so it remembers how far it has read and waits for the rest if there is not enough.",
+   "links": {
+    "upstream.finish": "Reports the result",
+    "upstream.backoff": "Holds back if refused"
+   }
+  },
+  "upstream.pipeline": {
+   "name": "Send without waiting",
+   "role": "Greeting, request and data at once",
+   "text": "If no authentication is needed, the method offer and the destination request are sent in a single write. Any data that has already arrived from the app rides in the same write too. The farther away the proxy, the greater the benefit of fewer round trips.",
+   "links": {
+    "upstream.handshake": "Has the reply read"
+   }
+  },
+  "upstream.warm": {
+   "name": "Warmed connections",
+   "role": "Keeps connections with the handshake done",
+   "text": "It connects to the proxy ahead of time and keeps a few connections that have finished the handshake. A new flow can start just by sending the destination request. How many to keep is decided from recent demand. If the round trip to the proxy is under 0.5 milliseconds there is no benefit, so none are kept.",
+   "links": {
+    "upstream.backoff": "Reports failures"
+   }
+  },
+  "upstream.backoff": {
+   "name": "Backoff under load",
+   "role": "Holds back when the proxy is struggling",
+   "text": "When the proxy refuses, warming pauses for 1 second, doubling with each further failure up to a maximum of 30 seconds. If a kept connection turns out to be unusable, the attempt is retried once with a new connection.",
+   "links": {
+    "upstream.dial": "Retries with a new connection"
+   }
+  },
+  "upstream.udpassoc": {
+   "name": "Open the UDP endpoint",
+   "role": "Asks the proxy to relay UDP",
+   "text": "To carry UDP over SOCKS5, it first asks over TCP \"relay UDP for me\" and is told the relay address. Data that arrives before this is ready is held. By configuration, UDP can also be carried wrapped inside the TCP connection. For a direct connection, it just opens a UDP socket.",
+   "links": {
+    "upstream.dial": "Connects the control TCP",
+    "upstream.udptx": "Sends what was held"
+   }
+  },
+  "upstream.udptx": {
+   "name": "UDP send",
+   "role": "Adds a header naming the destination",
+   "text": "With SOCKS5, a short header naming the destination is put in front of the data. On Linux, everything that built up during a cycle is sent with one system call. For large chunks, segmentation is left to the kernel."
+  },
+  "upstream.udprx": {
+   "name": "UDP receive",
+   "role": "Reads in batches and strips the header",
+   "text": "On Linux, several datagrams are read with one system call. The kernel may also hand over consecutive datagrams from the same peer merged into one, so they are split back to their original sizes. The real source is read from the SOCKS5 header.",
+   "links": {
+    "upstream.udpassoc": "Reads from the opened endpoint",
+    "udp.nat": "Passes it on with the source attached"
+   }
+  },
+  "upstream.finish": {
+   "name": "Reporting the result",
+   "role": "Returns success or failure to the requester",
+   "text": "Whether it connected or failed is returned to whoever asked. There are three kinds of requester: the built-in TCP, the kernel-route relay, and the UDP control connection. If data from the destination already follows the proxy's reply, that is passed along with it.",
+   "links": {
+    "tcp.pump": "Reports that it connected",
+    "kernel.relay": "Reports that it connected"
+   }
+  }
+ }
+}

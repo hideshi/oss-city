@@ -1,0 +1,63 @@
+{
+ "flows": {
+  "select": {
+   "name": "Run one SELECT",
+   "steps": [
+    "The application passes in an SQL string.",
+    "The characters are cut into tokens.",
+    "The tokens are fitted to the grammar.",
+    "A tree that carries the meaning of the statement is ready.",
+    "Table and column names are bound to things that really exist.",
+    "Translation of the whole SELECT begins.",
+    "The WHERE conditions are split at each AND.",
+    "Usable indexes are found and their costs estimated.",
+    "The cheapest way to read is chosen.",
+    "The chosen plan is written out as a list of instructions. Preparation ends here.",
+    "The application asks for \"the next row\".",
+    "The instructions run one at a time.",
+    "It descends from the root of the tree to a leaf and finds the row.",
+    "The page it needs is requested by number.",
+    "If the page is in memory, that copy is returned.",
+    "If not, it is read from the file.",
+    "Only the needed columns are taken out of the row.",
+    "The application receives the values."
+   ]
+  },
+  "insert": {
+   "name": "Commit an INSERT (journal)",
+   "steps": [
+    "A prepared INSERT is executed.",
+    "The write instructions run in order.",
+    "A write transaction begins.",
+    "The leaf where the row belongs is found.",
+    "Before a page is changed, permission is always requested.",
+    "The page as it was before the change is saved. After a crash, it can be restored from here.",
+    "The new row goes into the leaf.",
+    "If the leaf overflows, this decides how to repair it.",
+    "The changed page goes on the roster. So far it exists only in memory.",
+    "The statement ends and commit begins.",
+    "It waits for readers to leave and takes the exclusive lock.",
+    "The backup is made durable on disk.",
+    "The changed pages are written to the main file.",
+    "The main file is made durable on disk.",
+    "The backup is cleared away. This is the instant of commit."
+   ]
+  },
+  "wal": {
+   "name": "Write with WAL, move to the main file later",
+   "steps": [
+    "A commit in WAL mode.",
+    "The changed pages are added to the end of the WAL. The main file is not touched.",
+    "Which page is in which frame is registered.",
+    "A reader sees only the range fixed when it started reading. It does not wait for the writer.",
+    "The newest version within the visible range is found.",
+    "When the WAL builds up, it is moved to the main file. First, a range that does not overtake any reader is set.",
+    "Each page is reduced to its newest copy and the pages are sorted.",
+    "The WAL, which is the source, is made durable on disk first.",
+    "Pages are copied to the main file one at a time.",
+    "How far the copy got is recorded.",
+    "Once everything is moved and no reader remains, the WAL is reused from the start."
+   ]
+  }
+ }
+}

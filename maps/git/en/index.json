@@ -1,0 +1,124 @@
+{
+ "version": "2.98.0",
+ "summary": "A tool that stores the history of files as a chain of objects named by their content, and exchanges only the differences with other repositories.",
+ "pieces": {
+  "cmd": {
+   "name": "Command entry",
+   "role": "Turns what was typed after git into action",
+   "text": "Every operation starts from the single executable called git. It identifies the subcommand, finds which repository the current directory belongs to, reads the configuration, and then hands over to the function in charge.",
+   "without": "Every command would have to write its own repository discovery and configuration loading."
+  },
+  "work": {
+   "name": "Working tree",
+   "role": "Goes back and forth with the files being edited",
+   "text": "This is the side with the ordinary files people edit. Git scans it to find changes and rewrites it when switching. Conversions such as line endings also happen at this boundary.",
+   "links": {
+    "cmd": "Operates on the working location that was found"
+   }
+  },
+  "stage": {
+   "name": "Index",
+   "role": "The draft of the next commit",
+   "text": "A single table listing \"which content goes at which path\". git add rewrites this table. It also records each file's modification time and the like, so unchanged files do not have to be read.",
+   "without": "You could not choose what to commit, and every status would reread every file.",
+   "links": {
+    "work": "Remembers the state seen last time"
+   }
+  },
+  "odb": {
+   "name": "Object database",
+   "role": "Stores content under a name derived from the content",
+   "text": "Files, directories and commits are all stored as \"objects\". The name is the hash of the content, so identical content is kept only once and any alteration is noticed at once. This is where the history itself lives.",
+   "without": "The history itself would be gone.",
+   "links": {
+    "stage": "Keeps the file contents the table points to"
+   }
+  },
+  "pack": {
+   "name": "Packs",
+   "role": "Compresses huge numbers of objects into one file",
+   "text": "One file per object would mean far too many files and too much space. Objects are packed together into a single file, and similar ones are kept only as differences. This form is used for transfer as well as storage.",
+   "without": "With a large history, both disk use and network traffic would balloon.",
+   "links": {
+    "odb": "Works as one of the storage forms"
+   }
+  },
+  "refs": {
+   "name": "Refs",
+   "role": "Gives hashes human names",
+   "text": "A branch or a tag is just a name that points to one commit hash. Objects never change; only refs move. That is why creating or moving a branch is instant.",
+   "without": "You would have to remember the hash of the latest commit.",
+   "links": {
+    "odb": "Points to one commit"
+   }
+  },
+  "history": {
+   "name": "History",
+   "role": "Follows the parents of commits",
+   "text": "A commit holds only the hashes of its parents and does not know its children. Starting from refs and walking back to the parents is how log, range calculations and the search for common ancestors all work.",
+   "without": "You could neither look at the past nor find the base for a merge.",
+   "links": {
+    "refs": "Receives the starting points",
+    "pack": "Skips traversal by using bitmaps"
+   }
+  },
+  "diff": {
+   "name": "Diff",
+   "role": "Compares two states",
+   "text": "Git stores the whole state at each point in time, not the changes. Differences are computed each time they are shown: first which files differ, then a guess at renames, and finally a line-by-line comparison.",
+   "links": {
+    "stage": "Reads it as one side of a comparison",
+    "odb": "Reads out the contents to compare"
+   }
+  },
+  "merge": {
+   "name": "Merge",
+   "role": "Brings diverged changes together",
+   "text": "It compares three things: the common ancestor and both sides. Where only one side changed something, that change is taken; where both did, they are matched up line by line. rebase and cherry-pick are the same mechanism with a different choice of base.",
+   "links": {
+    "diff": "Has renames and line correspondences worked out",
+    "history": "Asks for the common ancestor"
+   }
+  },
+  "net": {
+   "name": "Transfer",
+   "role": "Synchronizes with another repository",
+   "text": "It finds out what the other side has by commit hashes, then packs and sends only the missing objects. The receiving side inspects the content and only at the very end moves its refs.",
+   "without": "There would be no collaboration, only a local history.",
+   "links": {
+    "odb": "Adds the missing objects",
+    "refs": "Moves the refs last"
+   }
+  },
+  "maint": {
+   "name": "Maintenance",
+   "role": "Clears up what has piled up",
+   "text": "Everyday operations only add, so small files and unused objects accumulate. From time to time they are repacked, and only things that are unreachable from anywhere and old enough are discarded.",
+   "without": "Git would slow down with use, and the contents of deleted branches would stay forever.",
+   "links": {
+    "pack": "Repacks",
+    "net": "Also called after a fetch"
+   }
+  },
+  "x.hash": {
+   "name": "Content-derived names",
+   "role": "Every layer uses the same names",
+   "text": "An object's name is the hash of its content. A commit's content includes its parents' names, so the single hash at the tip determines the whole history. Deduplication, change detection, and the \"do you have this?\" check in the protocol all rest on this property."
+  },
+  "x.lock": {
+   "name": "Lock and rename",
+   "role": "Never shows a half-written state",
+   "text": "Next to the file to be rewritten, Git creates \"name.lock\", writes the new content there, and renames it to the real name. Creation fails if the lock already exists, so only one writer gets through. Readers never wait and always see either the before or the after."
+  },
+  "x.reach": {
+   "name": "Reachability",
+   "role": "\"Can it be reached?\" decides everything",
+   "text": "What to send, what may be thrown away, whether anything is broken: all are the same question, \"can it be reached from a ref?\" That is why the same traversal code is shared by history display, transfer, pack creation and cleanup."
+  },
+  "x.proc": {
+   "name": "Delegating to processes",
+   "role": "Combines small commands",
+   "text": "Git often runs heavy work as another of its own commands: creating packs, checking a received pack, verifying connectivity and so on. User hooks and filters run through the same mechanism."
+  }
+ }
+}

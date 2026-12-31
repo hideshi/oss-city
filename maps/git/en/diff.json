@@ -1,0 +1,72 @@
+{
+ "pieces": {
+  "diff.tree": {
+   "name": "Tree against tree",
+   "role": "Only enters where the hashes differ",
+   "text": "It moves through two trees side by side in name order. If a directory's hash is the same on both sides, it passes by without looking inside. Even in a huge repository, the time taken depends only on what changed.",
+   "without": "Comparing commits would mean reading every file each time."
+  },
+  "diff.work": {
+   "name": "Against local state",
+   "role": "The two faces of git diff",
+   "text": "diff with no arguments compares the index with the working tree. With --cached it compares a commit with the index. Both borrow the change detection and the mechanism for overlaying trees.",
+   "links": {
+    "stage.stat": "Asks whether anything changed",
+    "diff.tree": "Compares the table in place of a tree"
+   }
+  },
+  "diff.queue": {
+   "name": "File pairs",
+   "role": "Queues up what to compare",
+   "text": "Files that differ are put in one queue as \"before\" and \"after\" pairs. The contents are not read yet. Every later stage works its way through this queue.",
+   "links": {
+    "diff.work": "Receives the results"
+   }
+  },
+  "diff.break": {
+   "name": "Break pairs apart",
+   "role": "Splits pairs that were mostly rewritten",
+   "text": "Even under the same name, if the content has been almost entirely replaced, the pair can be split into a delete and an add. That makes it possible to notice that the content moved to another name. It runs only with -B.",
+   "links": {
+    "diff.tree": "Questions the assumption of \"same name\""
+   }
+  },
+  "diff.rename": {
+   "name": "Rename detection",
+   "role": "Nothing is recorded, so similarity decides",
+   "text": "Git does not record renames. It compares files that disappeared with files that appeared and treats them as a rename if they are similar. By default they must be at least half similar.",
+   "without": "Simply moving a file would make both history and diffs look broken off.",
+   "links": {
+    "diff.break": "Adds the split pairs as candidates",
+    "diff.work": "Works afterward whichever comparison is used"
+   }
+  },
+  "diff.pick": {
+   "name": "Pickaxe",
+   "role": "Keeps only pairs where the string came or went",
+   "text": "-S keeps pairs where the number of occurrences changed; -G keeps pairs where the string appears in the changed lines. It lets you dig \"when did this function disappear?\" out of the history.",
+   "links": {
+    "diff.queue": "Discards unrelated pairs",
+    "diff.rename": "Looks at pairs after rename detection"
+   }
+  },
+  "diff.lines": {
+   "name": "Line comparison",
+   "role": "Finds the smallest edit",
+   "text": "Here the contents are read for the first time, to work out which lines to remove and which to add to get the later version. Git uses a modified copy of xdiff, a small library that came from outside.",
+   "links": {
+    "diff.rename": "Compares the two paired files",
+    "odb": "Reads the contents"
+   }
+  },
+  "diff.out": {
+   "name": "Output formats",
+   "role": "Shows the same result in different forms",
+   "text": "There are many ways to present it: the patch text, line-count summaries, names only, word-level, coloring of moved lines, and more. If names are enough, the contents never need to be read.",
+   "links": {
+    "diff.lines": "Formats the line results",
+    "diff.pick": "Outputs only the remaining pairs"
+   }
+  }
+ }
+}

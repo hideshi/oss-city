@@ -1,0 +1,75 @@
+{
+ "pieces": {
+  "elastic.measure": {
+   "name": "Load measurement",
+   "role": "Measures each worker's CPU usage",
+   "text": "Every 250 milliseconds, one of the workers measures on behalf of all. Usage is derived from the growth in CPU time used by each thread, and the total number of bytes carried is noted as well.",
+   "links": {
+    "elastic.policy": "Passes on the measurements"
+   }
+  },
+  "elastic.policy": {
+   "name": "Scaling decision",
+   "role": "Adds one, and reverts if it does not help",
+   "text": "If the busiest worker stays at 70% or more for four measurements in a row and the machine has capacity to spare, one worker is added. After adding, it waits 1 second, measures for 1.5 seconds, and reverts unless throughput has risen by at least 10%. After reverting, the interval before the next attempt is extended from 15 seconds up to a maximum of 5 minutes.",
+   "without": "In situations where adding does not make things faster, only the thread count would grow.",
+   "links": {
+    "elastic.grow": "Decides to add",
+    "elastic.drain": "Decides to remove"
+   }
+  },
+  "elastic.grow": {
+   "name": "Grow",
+   "role": "Adds one queue-and-worker pair",
+   "text": "If a worker is in the middle of being removed, that is cancelled and it is brought back. If there is a detached queue, it is reattached. If neither applies, a new thread is started, which adds a queue and creates a worker inside itself.",
+   "links": {
+    "device.queues": "Adds a queue",
+    "engine.workers": "Creates a worker",
+    "elastic.donate": "Prompts everyone to rebalance"
+   }
+  },
+  "elastic.route": {
+   "name": "Finding the owner",
+   "role": "Gets an arriving packet to the right worker",
+   "text": "When queues are added or removed, the OS may send packets of the same connection to a different queue. When an unknown packet arrives, the worker peeks into the other workers' tables to find the owner and, if there is one, forwards the packet to its inbox. A worker being removed does not take new connections itself; it passes them to one that is staying.",
+   "links": {
+    "elastic.grow": "Takes care of strays after scaling",
+    "worker.inbox": "Puts it in the owner's inbox"
+   }
+  },
+  "elastic.donate": {
+   "name": "Choosing what to give away",
+   "role": "The busy give up their heavy connections",
+   "text": "When the rebalance signal arrives, each worker compares its own usage with the average. If it is 5 points or more above the average, it gives away a share proportional to the excess. It picks from connections that have been carrying a lot recently, but avoids any single one that would overshoot the target by a wide margin.",
+   "links": {
+    "elastic.transfer": "Sends off the chosen connections"
+   }
+  },
+  "elastic.transfer": {
+   "name": "Migration",
+   "role": "A whole connection moves to another worker",
+   "text": "First the reads and writes in progress on the connection are cancelled, and it waits for them to stop. If they have not stopped after 1 second, the migration is abandoned and things are put back. The connection state, unprocessed data and timer deadlines are packed into one record and placed in the other worker's inbox. That worker registers it in its own table, re-arms the timers, registers the socket with its own event loop and carries on.",
+   "links": {
+    "worker.inbox": "Delivers the record",
+    "elastic.forward": "Leaves a marker behind"
+   }
+  },
+  "elastic.forward": {
+   "name": "Forwarding marker",
+   "role": "Redirects packets that crossed in transit",
+   "text": "The sending side leaves a marker in its table saying \"it moved over there\". Packets that arrive in the meantime are redirected by looking at the marker. The marker is removed when the other side reports that the connection has been received, and after 3 seconds even if no report comes.",
+   "links": {
+    "elastic.route": "Takes over once the marker is gone"
+   }
+  },
+  "elastic.drain": {
+   "name": "Shrink",
+   "role": "Empties the worker, then detaches the queue",
+   "text": "If overall usage stays low for 16 measurements in a row, the newest worker starts to be removed. That worker moves its connections to those that remain, waits for reception to go quiet, and then detaches its queue. Detaching first would discard packets the kernel had queued there. Removal always starts from the newest.",
+   "links": {
+    "elastic.transfer": "Moves the remaining connections",
+    "device.queues": "Detaches the queue"
+   }
+  }
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "pieces": {
+  "os.vfs": {
+   "name": "VFS function tables",
+   "role": "The list of things asked of the OS",
+   "text": "Two tables: sqlite3_vfs with \"open, delete\", and sqlite3_io_methods with \"read, write, sync, lock\" for an open file. Nearly everything the SQLite core asks of the outside world fits in these tables.",
+   "links": {
+    "api.open": "Can be chosen by name when opening"
+   }
+  },
+  "os.io": {
+   "name": "Read and write",
+   "role": "Reads or writes at a given offset",
+   "text": "On Unix it uses pread and pwrite. If a call is cut short by an interrupt it continues from where it stopped, and a short read is filled with zeros and reported. Depending on settings, it reads directly through mmap.",
+   "links": {
+    "os.vfs": "The body of xRead and xWrite"
+   }
+  },
+  "os.sync": {
+   "name": "Sync",
+   "role": "Really gets the data to disk",
+   "text": "write only hands data to the operating system's memory, so fsync is used to make sure it arrived. On macOS the stronger F_FULLFSYNC can be chosen. It is slow, but the commit guarantee rests on it.",
+   "links": {
+    "os.io": "Makes what was written durable"
+   }
+  },
+  "os.lock": {
+   "name": "File locks",
+   "role": "A five-level lock",
+   "text": "They get stronger in this order: none, SHARED, RESERVED, PENDING, EXCLUSIVE. PENDING is the stage that \"stops new readers and waits for current readers to finish\", which keeps a writer from waiting forever. A few hundred bytes at the 1 GB point of the file are used as the lock.",
+   "links": {
+    "os.vfs": "The body of xLock"
+   }
+  },
+  "os.inode": {
+   "name": "POSIX lock workaround",
+   "role": "Prevents collisions inside one process",
+   "text": "POSIX locks belong to the process, so if the same file is opened twice and one handle is closed, the other handle's locks are dropped too. SQLite keeps a shared record per underlying file and, when needed, postpones the close.",
+   "without": "Just opening two connections in the same process could corrupt the file.",
+   "links": {
+    "os.lock": "Remembers the real lock state"
+   }
+  },
+  "os.shm": {
+   "name": "Shared memory",
+   "role": "Where the WAL index lives",
+   "text": "The -shm file is mapped with mmap and shared by every process that has the same database open. It cannot be shared with another machine, which is why WAL mode does not work over a network.",
+   "links": {
+    "os.vfs": "The body of xShmMap",
+    "os.inode": "Tied to the per-file record"
+   }
+  },
+  "os.shmlock": {
+   "name": "WAL locks",
+   "role": "Eight small locks",
+   "text": "One each for writing, checkpointing and recovery, and the other five for readers. Because the locks are separate, writers and readers do not have to wait for each other.",
+   "links": {
+    "os.shm": "Uses one byte each inside the -shm file"
+   }
+  },
+  "os.other": {
+   "name": "Other implementations",
+   "role": "Real examples of swapping the layer",
+   "text": "Implementations for Windows, for a browser key-value store, and for in-memory databases sit side by side in the same table form. Not one line of the upper layers changes.",
+   "links": {
+    "os.vfs": "Fills in the same tables",
+    "os.shmlock": "The Windows version keeps the same lock layout"
+   }
+  }
+ }
+}

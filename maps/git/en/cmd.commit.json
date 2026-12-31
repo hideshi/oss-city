@@ -1,0 +1,62 @@
+{
+ "pieces": {
+  "cmd.commit.lock": {
+   "name": "Fix the draft",
+   "role": "Decides what will be committed",
+   "text": "With no arguments, the current index is used as it is. With -a or paths, the index is locked and updated, but making it final waits until the end. If something fails along the way, it can be undone."
+  },
+  "cmd.commit.pre": {
+   "name": "Pre-commit hook",
+   "role": "A chance to inspect the content",
+   "text": "It calls the pre-commit hook. The hook may fix files and add them again, so the index is reread afterward.",
+   "links": {
+    "cmd.commit.lock": "Inspects the fixed draft"
+   }
+  },
+  "cmd.commit.tree": {
+   "name": "Write the trees",
+   "role": "Turns the table into a directory tree",
+   "text": "From the flat table it creates one tree object per directory. A directory unchanged since last time reuses the hash that was saved for it.",
+   "links": {
+    "cmd.commit.pre": "Uses the content that passed inspection",
+    "stage.ctree": "Uses the saved hashes to skip work"
+   }
+  },
+  "cmd.commit.msg": {
+   "name": "Message",
+   "role": "Asks a person to write it",
+   "text": "It prepares a template, opens the editor, and when writing is done lets the commit-msg hook check it. An empty message aborts. At this point the branch has not moved yet.",
+   "links": {
+    "cmd.commit.tree": "Opened once the tree exists"
+   }
+  },
+  "cmd.commit.object": {
+   "name": "Write the commit",
+   "role": "Tree, parents and author in one",
+   "text": "Text listing the tree hash, the parent hashes, the author and the message is stored as one object. A signature, if any, is added here too. Nothing points to it yet.",
+   "links": {
+    "cmd.commit.msg": "Holds the text that was written",
+    "odb": "Stores it"
+   }
+  },
+  "cmd.commit.ref": {
+   "name": "Advance the branch",
+   "role": "Only now does it enter history",
+   "text": "The branch HEAD points to is moved to the new commit. In doing so it checks \"is the branch still at the parent seen earlier\", so if another commit slipped in, this fails. This single moment is when the commit becomes final.",
+   "without": "The commit would be stored, but nothing could find it.",
+   "links": {
+    "cmd.commit.object": "Points to the new commit",
+    "refs.tx": "Moves it as a transaction"
+   }
+  },
+  "cmd.commit.after": {
+   "name": "Wrap-up",
+   "role": "Finalizes the index, runs maintenance",
+   "text": "The updated index is renamed to its real name, and resolved conflicts are recorded. Then maintenance is started if too much has piled up, and the post-commit hook is called.",
+   "links": {
+    "cmd.commit.ref": "Done after the branch has advanced",
+    "maint": "Asks for cleanup if needed"
+   }
+  }
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "pieces": {
+  "entry.cli": {
+   "name": "Command line",
+   "role": "Reads arguments and waits for signals",
+   "text": "The entry point that begins with \"zeptun run\". Every item in the configuration file has a matching argument, so it can run with no file at all. On a termination signal it asks the engine to stop, and it can also call given scripts after startup and before shutdown.",
+   "links": {
+    "entry.file": "Has the configuration file read",
+    "entry.preset": "Gets the base values",
+    "engine.create": "Hands over the configuration"
+   }
+  },
+  "entry.file": {
+   "name": "Configuration file",
+   "role": "Reads TOML or JSON",
+   "text": "TOML is read with a small parser of its own. The same content can also be written as JSON. An unknown key is not ignored; it stops with an error. This prevents the accident of running on defaults without noticing a typo.",
+   "links": {
+    "entry.preset": "Overrides with the values read"
+   }
+  },
+  "entry.preset": {
+   "name": "Defaults and validation",
+   "role": "Per-use bases, and a check for contradictions",
+   "text": "It starts from one of three bases (desktop, server, mobile) and overrides only the items specified. At the end, settings that cannot work in combination are rejected.",
+   "links": {
+    "entry.sizing": "Passes on the validated configuration"
+   }
+  },
+  "entry.ffi": {
+   "name": "C interface",
+   "role": "The API for embedding in an app",
+   "text": "The entry point for something like a smartphone VPN app to embed the engine as a library. Besides create, start and stop, there are functions for per-connection verdicts and for passing packets in directly.",
+   "links": {
+    "entry.preset": "Gets the base values"
+   }
+  },
+  "entry.sizing": {
+   "name": "Sizing",
+   "role": "Decides the number of buffers and table slots",
+   "text": "The connection limit is divided by the number of workers. If a memory budget is given, what remains after subtracting the connection tables is converted into a number of buffers. If that number does not reach 1024, the size of each buffer is halved repeatedly to secure the count."
+  }
+ }
+}

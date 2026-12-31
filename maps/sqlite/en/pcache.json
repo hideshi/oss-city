@@ -1,0 +1,47 @@
+{
+ "pieces": {
+  "pcache.hdr": {
+   "name": "Page header",
+   "role": "Bookkeeping for one page",
+   "text": "It holds the page number, the reference count, the dirty flag and so on. While the reference count is not zero, someone is using the page and it cannot be evicted.",
+   "links": {
+    "pager": "The unit the pager works with"
+   }
+  },
+  "pcache.fetch": {
+   "name": "Fetch",
+   "role": "Gets a page from its number",
+   "text": "If the page is there, its reference count is incremented and it is returned; if not, a new slot is allocated. Loading the content is not done here; that is the pager's job.",
+   "links": {
+    "pcache.hdr": "Returns it with a header attached"
+   }
+  },
+  "pcache.lru": {
+   "name": "Hash table and eviction",
+   "role": "Where pages actually live",
+   "text": "A hash table looked up by page number, plus a list of unused pages linked from oldest to newest (LRU). When the limit is reached, the page unused for the longest time is recycled. The application can replace this whole component.",
+   "links": {
+    "pcache.fetch": "Finds a slot and returns it",
+    "pcache.hdr": "The header is placed right after the page"
+   }
+  },
+  "pcache.dirty": {
+   "name": "Dirty list",
+   "role": "The roster of changed pages",
+   "text": "The pages to write at commit are collected from here. Before handing them over, it sorts them by page number so that writing proceeds in order from one end.",
+   "links": {
+    "pcache.hdr": "Built by linking headers together",
+    "pcache.fetch": "Changed pages move onto it"
+   }
+  },
+  "pcache.stress": {
+   "name": "Handling a full cache",
+   "role": "Gets changed pages written out",
+   "text": "When no page can be recycled, it picks from the old end of the dirty list and asks the pager to write the page out. Pages that need no sync are preferred, to avoid extra fsyncs.",
+   "links": {
+    "pcache.dirty": "Chooses what to evict",
+    "pcache.lru": "Allocates again after making room"
+   }
+  }
+ }
+}
