@@ -11,6 +11,7 @@ OSSの内部構造を3Dの街として見せる仕組みです。領域は街区
 - `skills/oss-map/` リポジトリを解析して地図を作るスキル
 - `skills/oss-tour/` 地図に沿って1つずつ案内するスキル
 - `.claude/skills/` Claude Codeが自動検出するためのスキル入口
+- `.agents/skills/` Codex、Cursor、Antigravityが自動検出するためのスキル入口
 - `scripts/build.py` 地図を検証し、行番号を引き、1枚のHTMLにまとめる（Python標準ライブラリのみ）
 - `viewer/city.html` 3Dの街のひな形（three.js 0.180.0をCDNから読む）
 - `viewer/puzzle.html` 前の版。`--view puzzle` で平面のパズルになる
@@ -19,9 +20,9 @@ OSSの内部構造を3Dの街として見せる仕組みです。領域は街区
 - `maps/git/` Gitの地図（177か所、操作5つ、v2.98.0）
 - `maps/zeptun/` [Zeptun](https://github.com/Noisemux/zeptun)の地図（99か所、操作5つ）。コメントが1行もない、公開されたばかりのZigのコードで試したもの
 
-## Claude Codeで別のOSSを街にする
+## AIコーディングツールで別のOSSを街にする
 
-このリポジトリをクローンし、そのフォルダでClaude Codeを起動します。対象OSSのリポジトリURLを渡して「このOSSを街にして」と頼むと、`.claude/skills/oss-map/` が自動選択の候補になります。確実に指定したい場合は `/oss-map` を使ってください。URLを会話に貼るだけでは、このリポジトリのスキルは読み込まれません。
+このリポジトリをクローンし、そのフォルダをClaude Code、Codex、Cursor、Antigravityで開きます。対象OSSのリポジトリURLを渡して「このOSSを街にして」と頼むと、`oss-map` が自動選択の候補になります。確実に指定したい場合は、Claude Code、Cursor、Antigravityでは `/oss-map`、Codexでは `$oss-map` を指定してください。URLを会話に貼るだけでは、このリポジトリのスキルは読み込まれません。
 
 ```
 git clone https://github.com/sqlite/sqlite
