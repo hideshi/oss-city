@@ -1,0 +1,79 @@
+{
+ "pieces": {
+  "maint.auto": {
+   "name": "Automatic trigger",
+   "role": "Checks on things in passing",
+   "text": "It is called after a commit or a fetch and checks the conditions of each task. If none applies, it ends immediately. When needed, it runs in the background so the user is not kept waiting."
+  },
+  "maint.plan": {
+   "name": "Choosing tasks",
+   "role": "What to do, and when",
+   "text": "There is a table of tasks, such as repacking, tidying refs and expiring logs, each with its own condition. In this version the default is not the old all-in-one gc but a strategy of repacking a little at a time.",
+   "links": {
+    "maint.auto": "Chooses the tasks to run"
+   }
+  },
+  "maint.sched": {
+   "name": "Scheduled runs",
+   "role": "Registers with the OS scheduler",
+   "text": "git maintenance start registers with cron, systemd or the like and runs hourly, daily and weekly. It can also prefetch while the repository is not in use.",
+   "links": {
+    "maint.plan": "Has it choose the tasks for each interval"
+   }
+  },
+  "maint.geo": {
+   "name": "Repack a little at a time",
+   "role": "So that sizes keep doubling",
+   "text": "Only small packs are combined; large packs are left alone. Pack sizes are kept in a geometric progression, which holds down the number of packs without rewriting everything each time.",
+   "links": {
+    "maint.auto": "Has it judge whether it is time to repack",
+    "pack": "Combines the small packs"
+   }
+  },
+  "maint.keep": {
+   "name": "What is alive",
+   "role": "Checks everything that can reach an object",
+   "text": "It walks not only from refs but also from HEAD, the index, the reflogs and any rebase in progress. Missing even one would mean throwing away something in use.",
+   "without": "Content that was only added, and commits dropped by reset, would vanish.",
+   "links": {
+    "maint.plan": "Done before the task that discards",
+    "history.objs": "Has the traversal done"
+   }
+  },
+  "maint.reflog": {
+   "name": "Log expiry",
+   "role": "Lets go of old entries",
+   "text": "Reflog entries are removed after 90 days by default, and after 30 days if they cannot be reached from the current tip. Only when an entry is gone does the commit it pointed to become a candidate for removal.",
+   "links": {
+    "maint.keep": "Reduces the starting points of the traversal",
+    "refs.log": "Deletes old lines"
+   }
+  },
+  "maint.cruft": {
+   "name": "Cruft pack",
+   "role": "Gathers leftovers in one place before discarding",
+   "text": "Unreachable objects are put into a single pack along with the time each was last touched. They used to be turned back into individual files, so a cleanup could end up increasing the number of files.",
+   "links": {
+    "maint.geo": "Takes care of what repacking left out"
+   }
+  },
+  "maint.prune": {
+   "name": "Prune",
+   "role": "After waiting two weeks",
+   "text": "Even unreachable objects are kept if they are new. Another process may have just written them and simply not attached them to a ref yet. The default grace period is two weeks.",
+   "without": "If cleanup ran in the middle of a commit, freshly written objects would disappear.",
+   "links": {
+    "maint.keep": "Excludes what is alive",
+    "maint.cruft": "Discards what is past the deadline"
+   }
+  },
+  "maint.fsck": {
+   "name": "Health check",
+   "role": "Reads everything and verifies it",
+   "text": "It reads every object and checks that the hash matches, the format is correct and what it points to exists. It also reports objects nothing points to, so it can be used to find a lost commit.",
+   "links": {
+    "maint.prune": "Finds things not yet discarded"
+   }
+  }
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "pieces": {
+  "diff.lines.prep": {
+   "name": "Number the lines",
+   "role": "Does away with string comparison",
+   "text": "Each line gets a number, with identical content getting the same number. From then on only numbers are compared. Matching parts at the start and end are trimmed, and lines that do not occur on the other side are removed up front."
+  },
+  "diff.lines.myers": {
+   "name": "Myers algorithm",
+   "role": "Advances from both ends and meets",
+   "text": "The default method. It extends paths from the start and from the end at the same time, splits the problem in two where they meet, and repeats. If it is taking too much effort, it settles for a result that is not the best.",
+   "links": {
+    "diff.lines.prep": "Compares the number sequences"
+   }
+  },
+  "diff.lines.hist": {
+   "name": "Histogram algorithm",
+   "role": "Uses rare lines as landmarks",
+   "text": "It takes common lines that occur rarely as landmarks and splits before and after them. It is less likely to be dragged along by lines that hold only a brace, and tends to give results people find easier to read. This is the default for merges.",
+   "links": {
+    "diff.lines.myers": "Can be chosen in its place"
+   }
+  },
+  "diff.lines.slide": {
+   "name": "Slide and tidy",
+   "role": "Moves hunks to a readable position",
+   "text": "When identical lines repeat, the changed range can slide up or down. Using indentation and blank lines as hints, it picks a natural position such as the boundary between functions.",
+   "links": {
+    "diff.lines.myers": "Moves the range that was found",
+    "diff.lines.hist": "Done afterward whatever the method"
+   }
+  },
+  "diff.lines.emit": {
+   "name": "Output with context",
+   "role": "The hunks that start with @@",
+   "text": "Changed lines are output with a few lines before and after. Hunks that are close together are joined. The function name to the right of @@ is found by going back up through the lines above and looking for a line that looks like one.",
+   "links": {
+    "diff.lines.slide": "Writes the tidied ranges"
+   }
+  }
+ }
+}

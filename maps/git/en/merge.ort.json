@@ -1,0 +1,53 @@
+{
+ "pieces": {
+  "merge.ort.base": {
+   "name": "Reduce to one base",
+   "role": "When there are several common ancestors",
+   "text": "On branches that have merged each other, two or more bases may be found. In that case the bases are merged with each other first, and the resulting temporary commit is used as the base."
+  },
+  "merge.ort.collect": {
+   "name": "Collect",
+   "role": "Walks three trees at once",
+   "text": "It moves through base, ours and theirs side by side and records each path. Directories where all three are the same, or where only one side changed, are handled without opening them where possible.",
+   "links": {
+    "merge.ort.base": "Receives the base tree"
+   }
+  },
+  "merge.ort.defer": {
+   "name": "Defer",
+   "role": "Decides after renames whether to open",
+   "text": "Even a directory only one side changed has to be looked into if renames are involved. It is set aside for the moment and opened only when that proves necessary.",
+   "links": {
+    "merge.ort.collect": "Takes charge of what cannot be decided yet"
+   }
+  },
+  "merge.ort.rename": {
+   "name": "Match renames",
+   "role": "Carries changes to where the other side moved things",
+   "text": "If one side renamed a file and the other edited it, the edit is applied at the new location. If a whole directory was moved, new files the other side added there are carried to the new location as well.",
+   "without": "A file that was merely moved would turn into a delete-versus-edit conflict.",
+   "links": {
+    "merge.ort.defer": "Examines only the renames that matter",
+    "diff.rename": "Asks for the detection"
+   }
+  },
+  "merge.ort.process": {
+   "name": "Settle each path",
+   "role": "Decides from the deepest level up",
+   "text": "Paths are processed in reverse order: the content is decided, and each time a directory is complete its tree is written. Because it builds from the bottom, every hash needed is there when an upper tree is written.",
+   "links": {
+    "merge.ort.rename": "Starts once the correspondences are settled",
+    "merge.ort.collect": "Works through the collected list"
+   }
+  },
+  "merge.ort.switch": {
+   "name": "Apply at the end",
+   "role": "Result into the working tree",
+   "text": "It moves to the finished tree using the same mechanism as switching branches. Conflicted paths are then added to the index as three stages.",
+   "links": {
+    "merge.ort.process": "Moves to the finished tree",
+    "work.switch": "Uses the same mechanism"
+   }
+  }
+ }
+}

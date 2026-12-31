@@ -1,0 +1,65 @@
+{
+ "pieces": {
+  "udp.session": {
+   "name": "Sessions",
+   "role": "Remembers \"the same sender\"",
+   "text": "One upstream socket is kept for each source address and port of the app. It is closed after a period with no traffic. If the table is full, the session unused for the longest time is closed to make room.",
+   "links": {
+    "udp.dnshijack": "Shows it DNS first",
+    "udp.icmp": "Reports that delivery failed",
+    "udp.nat": "Asks how to build the key",
+    "upstream.udpassoc": "Opens the upstream endpoint",
+    "upstream.udptx": "Sends the payload"
+   }
+  },
+  "udp.nat": {
+   "name": "NAT type",
+   "role": "Whose replies are let through",
+   "text": "By default, once the app has sent something out, replies from any peer are delivered to that port. This is needed for traffic such as games and calls, where the peer's address is not known in advance. By configuration, replies can be limited to those matching the address, or the address and port, that were sent to.",
+   "links": {
+    "udp.emit": "Passes on only what may go through"
+   }
+  },
+  "udp.emit": {
+   "name": "Building replies",
+   "role": "Adds IP and UDP headers",
+   "text": "IP and UDP headers are written into the headroom in front of the data that came from upstream. The source is set to the faraway server's address. To the app it looks as if it arrived directly from the server.",
+   "links": {
+    "device.tx": "Hands over the packets"
+   }
+  },
+  "udp.dnshijack": {
+   "name": "DNS interception",
+   "role": "Catches traffic to port 53",
+   "text": "It catches queries to port 53 that are addressed to the configured DNS address or, if so specified, to anywhere. It either answers at once from the fake-IP table or redirects the query to a chosen DNS server. When redirected, the source of the reply is set back to the original destination.",
+   "links": {
+    "udp.fakeip": "Asks for an immediate answer"
+   }
+  },
+  "udp.fakeip": {
+   "name": "Fake IP addresses",
+   "role": "Assigns a stand-in address to a name",
+   "text": "A name query is answered with a stand-in address from a set range. When traffic for that address arrives later, the table is looked up in reverse to get the name back, and the proxy is asked using the name. Name resolution can thus be left to the proxy side.",
+   "links": {
+    "udp.emit": "Sends out the answer it built",
+    "upstream.dial": "Turns it back into a name and asks"
+   }
+  },
+  "udp.icmp": {
+   "name": "ICMP",
+   "role": "Ping replies and error notices",
+   "text": "A ping is either answered locally by swapping source and destination, or actually forwarded outside. For a packet whose TTL has run out, or UDP that cannot be delivered, a notice saying so is built and returned. This is why traceroute shows correctly through the TUN.",
+   "links": {
+    "udp.ping": "Forwards outside"
+   }
+  },
+  "udp.ping": {
+   "name": "Ping forwarding",
+   "role": "Pings the real destination",
+   "text": "An ICMP socket is opened for each source and ping identifier, and the ping is sent to the real destination. When the reply comes, the identifier is restored and it is returned to the app. This traffic leaves from the host's own address, because SOCKS5 cannot carry ICMP.",
+   "links": {
+    "device.tx": "Hands over the reply"
+   }
+  }
+ }
+}

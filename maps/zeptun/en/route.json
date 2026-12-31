@@ -1,0 +1,56 @@
+{
+ "pieces": {
+  "route.link": {
+   "name": "Addressing",
+   "role": "Gives the TUN an address and an MTU",
+   "text": "It sets the TUN's MTU, transmit queue length and address in the OS and brings the device up. On Linux it builds the messages itself and sends them over netlink, the channel for exchanging configuration with the kernel.",
+   "links": {
+    "route.auto": "On to routes once the address is set"
+   }
+  },
+  "route.auto": {
+   "name": "Automatic routes",
+   "role": "Installs a dedicated table and rules",
+   "text": "A route saying \"everything to the TUN\" goes into a dedicated routing table, and for destinations to be excluded a route saying \"not decided in this table\" is added. The rules first look up the normal table ignoring only its default route, so a specific route such as one for the LAN takes priority. The rest goes on to the dedicated table.",
+   "without": "Even with a TUN created, the OS would keep sending over the ordinary link as before.",
+   "links": {
+    "route.mark": "Includes the mark rule",
+    "route.dns": "Hands DNS over as well",
+    "route.nft": "Intercepts TCP if required"
+   }
+  },
+  "route.mark": {
+   "name": "Loop-prevention mark",
+   "role": "Keeps our own traffic out of the TUN",
+   "text": "Sockets heading for the proxy are given a mark number, and the rule says \"only unmarked traffic goes to the dedicated table\". Without it, traffic to the proxy would enter the TUN again and circle forever.",
+   "without": "Traffic sent out would come back to us and form a loop.",
+   "links": {
+    "upstream.protect": "Sets the mark on the socket side"
+   }
+  },
+  "route.nft": {
+   "name": "TCP interception",
+   "role": "Redirects to the listener with nftables",
+   "text": "Only when requested, nftables rules are installed that redirect TCP heading for the TUN to this program's listening port. It leaves the job to a kernel feature in place of rewriting packets.",
+   "links": {
+    "kernel.redirect": "Receives the redirected connections"
+   }
+  },
+  "route.dns": {
+   "name": "DNS handover",
+   "role": "Tells systemd-resolved",
+   "text": "Where systemd-resolved is running, resolvectl is called to say \"the DNS for this interface is here\". Otherwise queries would keep going to the original DNS server.",
+   "links": {
+    "udp.dnshijack": "Has the queries delivered"
+   }
+  },
+  "route.monitor": {
+   "name": "Change watcher",
+   "role": "Notices a change of default link",
+   "text": "A dedicated thread waits for route-change notifications from the OS. Notifications arrive in bursts, so it waits 750 milliseconds and handles them together. Headquarters is told only when the default link has really changed.",
+   "links": {
+    "route.auto": "Has the routes reinstalled"
+   }
+  }
+ }
+}

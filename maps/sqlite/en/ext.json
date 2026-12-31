@@ -1,0 +1,52 @@
+{
+ "pieces": {
+  "ext.func": {
+   "name": "Function registry",
+   "role": "Finds a function by name and argument count",
+   "text": "An SQL function is registered as a pointer to a C function. The same name can be held as separate entries for different argument counts or text encodings, and the best match is chosen. An aggregate function supplies two functions: \"add one row\" and \"finish\".",
+   "links": {
+    "api": "Applications can register functions too"
+   }
+  },
+  "ext.builtin": {
+   "name": "Built-in functions",
+   "role": "Functions that are there from the start",
+   "text": "Standard functions such as length and sum are registered in tables of the same form as an application's own functions. So are the date functions. Very little is special-cased.",
+   "links": {
+    "ext.func": "Registered at startup"
+   }
+  },
+  "ext.json": {
+   "name": "JSON",
+   "role": "Works with JSON held as text",
+   "text": "A JSON string is converted to a binary format called JSONB before it is searched or edited. The most recent results are remembered so the same string is not parsed over and over.",
+   "links": {
+    "ext.builtin": "Registered as built-in functions"
+   }
+  },
+  "ext.vtab": {
+   "name": "Virtual tables",
+   "role": "Makes anything look like a table",
+   "text": "Provide a set of functions for \"open, filter by condition, next, return a column\", and a file or an in-memory array can be queried with SQL. It can also take part in joins.",
+   "links": {
+    "ext.func": "Functions can be overridden per table"
+   }
+  },
+  "ext.fts": {
+   "name": "FTS5 and R-tree",
+   "role": "The best-known virtual tables",
+   "text": "FTS5 implements an index from words to rows; R-tree implements an index for finding overlapping ranges. Both keep their data in ordinary tables (shadow tables), so the transaction guarantees apply unchanged.",
+   "links": {
+    "ext.vtab": "Implements this set of functions"
+   }
+  },
+  "ext.load": {
+   "name": "Dynamic loading",
+   "role": "Loads an extension at run time",
+   "text": "It opens a shared library and calls an initialization function with a fixed name. The extension registers its functions and virtual tables and its job is done. Because arbitrary code runs, this is disabled by default.",
+   "links": {
+    "ext.fts": "FTS5 and others can be loaded as external extensions"
+   }
+  }
+ }
+}

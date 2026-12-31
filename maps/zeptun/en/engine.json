@@ -1,0 +1,62 @@
+{
+ "pieces": {
+  "engine.create": {
+   "name": "Create",
+   "role": "Validates the configuration and lays the base",
+   "text": "It validates the configuration and creates the engine object. The fake-DNS table and the random seed that makes TCP initial sequence numbers hard to predict are prepared here too. The TUN is not touched yet.",
+   "links": {
+    "engine.setup": "Goes on to setup"
+   }
+  },
+  "engine.setup": {
+   "name": "Setup",
+   "role": "Decides the TUN, the method and the sizes",
+   "text": "It decides how many workers to start with, opens the TUN, assigns the address, chooses the event loop method, and estimates the number of buffers. If elastic scaling is available it starts with one worker and only notes the upper limit.",
+   "links": {
+    "engine.workers": "Creates the workers",
+    "device.open": "Opens the TUN",
+    "route.link": "Assigns the address",
+    "io.pick": "Chooses the method",
+    "entry.sizing": "Asks for the sizes"
+   }
+  },
+  "engine.workers": {
+   "name": "Building workers",
+   "role": "Assembles one worker's kit",
+   "text": "For each worker it creates one set of: event loop, buffer pool, timers, TCP and UDP tables, and upstream connector. Giving workers almost nothing to share is the key point of this design.",
+   "without": "Workers would fight over their tools and slow down waiting for locks.",
+   "links": {
+    "worker.loop": "Starts the cycle turning"
+   }
+  },
+  "engine.start": {
+   "name": "Start",
+   "role": "Runs first, routes afterward",
+   "text": "It starts the worker threads and, if configured to install routes itself, waits up to 10 seconds for every worker to report \"ready to read\" before installing them. Installing routes first would send packets pouring into a TUN nobody is reading.",
+   "links": {
+    "engine.workers": "Starts the threads",
+    "route.auto": "Installs the routes",
+    "route.monitor": "Starts the watcher"
+   }
+  },
+  "engine.network": {
+   "name": "Network changes",
+   "role": "Follows things like a Wi-Fi switch",
+   "text": "When the outbound link changes, old sockets become unusable. Headquarters advances a counter and wakes everyone; each worker notices in its own cycle and discards its UDP sessions, pings and pre-warmed connections.",
+   "links": {
+    "engine.workers": "Wakes everyone to tell them",
+    "route.monitor": "Receives word of the change",
+    "upstream.warm": "Has the warmed connections discarded"
+   }
+  },
+  "engine.stop": {
+   "name": "Stop",
+   "role": "Shuts down quietly",
+   "text": "It sets the stop flag and wakes everyone. Each worker stops the TUN, closes its connections, and waits up to 2 seconds for anything half-sent to drain before finishing.",
+   "links": {
+    "engine.workers": "Wakes everyone to stop them",
+    "worker.loop": "Makes them leave the loop"
+   }
+  }
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "pieces": {
+  "pager.commit.super": {
+   "name": "Super-journal",
+   "role": "Commits several files at once",
+   "text": "Used only when several ATTACHed databases are changed together. The names of the journals involved are collected in one file, and whether that file exists decides the outcome of the whole commit.",
+   "links": {
+    "vdbe.halt": "Created when several files are involved"
+   }
+  },
+  "pager.commit.lock": {
+   "name": "Take the exclusive lock",
+   "role": "Waits for readers to leave",
+   "text": "Only just before the main file is overwritten does it take the lock that shuts everyone out. Until then it coexists with readers. If the lock cannot be taken, the result is SQLITE_BUSY.",
+   "links": {
+    "pager.commit.super": "Taken after the name has been recorded",
+    "os.lock": "Raises the lock to EXCLUSIVE"
+   }
+  },
+  "pager.commit.jsync": {
+   "name": "Sync the journal",
+   "role": "Gets the backup copies to disk",
+   "text": "Data only handed to the OS is lost if the power goes out. fsync confirms it has really arrived, and the number of saved pages is written into the header. From here on, the main file can always be restored even if it is damaged.",
+   "links": {
+    "pager.commit.lock": "Takes the lock at the top of the function",
+    "os.sync": "Asks for fsync"
+   }
+  },
+  "pager.commit.write": {
+   "name": "Write the main file",
+   "role": "Writes out the dirty pages",
+   "text": "The changed pages are sorted by page number and written over the main file. This is the first time the main file changes. A crash here leaves the file half-written, but the backup copies have already reached disk.",
+   "links": {
+    "pager.commit.jsync": "Starts once the backup has arrived",
+    "pcache.dirty": "Receives the list"
+   }
+  },
+  "pager.commit.dsync": {
+   "name": "Sync the main file",
+   "role": "Gets the new content to disk",
+   "text": "The main file is fsynced too. Skipping this and deleting the journal could produce the worst combination: a half-written main file and no backup.",
+   "links": {
+    "pager.commit.write": "Done after the writes finish",
+    "os.sync": "Asks for fsync"
+   }
+  },
+  "pager.commit.final": {
+   "name": "Finalize the journal",
+   "role": "The moment of commit",
+   "text": "The journal is deleted, truncated, or has its header zeroed. This is the instant the transaction commits. A crash just before means the old state comes back; just after, the new content stays.",
+   "links": {
+    "pager.commit.dsync": "Done once the main file has arrived",
+    "pager.commit.super": "With several files, the commit happens when this one is deleted"
+   }
+  }
+ }
+}

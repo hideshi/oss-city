@@ -1,0 +1,80 @@
+{
+ "pieces": {
+  "codegen.builder": {
+   "name": "Instruction emitter",
+   "role": "Appends instructions one at a time",
+   "text": "Translation is, in the end, calling this function over and over. A jump whose target is not known yet gets a temporary label, and all labels are resolved to real addresses at the end.",
+   "links": {
+    "vdbe": "Hands over the instruction list"
+   }
+  },
+  "codegen.window": {
+   "name": "Aggregates and windows",
+   "role": "Computes over many rows",
+   "text": "GROUP BY expands into instructions that \"add each row as it arrives, and output when the group changes\". A window function becomes instructions that collect rows in a temporary table and move the two ends of the frame.",
+   "links": {
+    "codegen.builder": "Emits the expanded instructions"
+   }
+  },
+  "codegen.select": {
+   "name": "SELECT translation",
+   "role": "Runs the whole query",
+   "text": "It handles subqueries, then decides in turn about aggregation, sorting and duplicate removal, calling the parts it needs. For an inner query it calls itself again.",
+   "links": {
+    "codegen.window": "Delegates when there are aggregates",
+    "planner.begin": "Delegates FROM and WHERE"
+   }
+  },
+  "codegen.flatten": {
+   "name": "Subquery rewriting",
+   "role": "Simplifies the tree before translation",
+   "text": "It merges a subquery in the FROM clause into the outer query, or pushes outer conditions down into the inner one. The inner result no longer needs a temporary table, and indexes become easier to use. The conditions under which a rewrite is correct are listed in a long comment.",
+   "links": {
+    "codegen.select": "Called before translation"
+   }
+  },
+  "codegen.expr": {
+   "name": "Expression translation",
+   "role": "Turns a+1 or LIKE into instructions",
+   "text": "It walks the expression tree from the bottom, deciding which register each result goes into as it emits instructions. Constants that do not change are computed once, outside the loop.",
+   "links": {
+    "codegen.select": "Translates output columns and conditions"
+   }
+  },
+  "codegen.dml": {
+   "name": "Write statements",
+   "role": "INSERT, UPDATE, DELETE",
+   "text": "It emits instructions that update not only the table row but also every affected index entry. The reason more indexes mean slower writes is visible right here in the instruction list.",
+   "links": {
+    "codegen.expr": "Computes the values to write"
+   }
+  },
+  "codegen.constraint": {
+   "name": "Constraint checks",
+   "role": "Finds violations before writing",
+   "text": "Instructions that check NOT NULL, CHECK and UNIQUE are placed just before the write. There are five ways to react to a violation (ROLLBACK, ABORT, FAIL, IGNORE, REPLACE), and each becomes different instructions.",
+   "links": {
+    "codegen.dml": "Inserted just before the write"
+   }
+  },
+  "codegen.ddl": {
+   "name": "CREATE statements",
+   "role": "Stores the definition itself",
+   "text": "CREATE TABLE becomes instructions that create one empty tree and write one row holding the original SQL text into the sqlite_schema table. Even that write is done by building SQL internally and having SQLite translate it.",
+   "links": {
+    "codegen.constraint": "Creates the definitions of constraints to check",
+    "x.schema": "Updates the in-memory definition as well"
+   }
+  },
+  "codegen.trigger": {
+   "name": "Triggers and foreign keys",
+   "role": "Adds work tied to a write",
+   "text": "A trigger body is translated into a separate small instruction list and called as a subroutine. Foreign-key actions such as CASCADE are also implemented by creating triggers internally and reusing the same mechanism.",
+   "links": {
+    "codegen.dml": "Called before and after a row is written",
+    "codegen.constraint": "Also covers rows removed by REPLACE",
+    "vdbe.frame": "Runs as a subroutine"
+   }
+  }
+ }
+}

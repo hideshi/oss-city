@@ -1,0 +1,46 @@
+{
+ "pieces": {
+  "kernel.nat": {
+   "name": "Rewrite",
+   "role": "Changes the destination to our own listener",
+   "text": "The destination of a TCP packet from the app is rewritten to this program's listening port, and the packet is put back into the TUN. The OS handles it as a connection addressed to itself. Packets the OS sends back are rewritten the other way and returned to the app. Checksums are corrected by the difference only.",
+   "links": {
+    "kernel.ports": "Has the mapping remembered",
+    "device.tx": "Puts the rewritten packet back",
+    "packet.checksum": "Corrects by the difference"
+   }
+  },
+  "kernel.ports": {
+   "name": "Port allocation",
+   "role": "Embeds the owner in the port number",
+   "text": "Each connection is given a temporary port number, and the mapping to the original destination is remembered. The number is \"base + slot number × worker count + worker index\". For a returning packet, the owner is known from the remainder of the port number divided by the worker count.",
+   "links": {
+    "kernel.accept": "Tells it the original destination"
+   }
+  },
+  "kernel.accept": {
+   "name": "Listener",
+   "role": "Receives connections the OS established",
+   "text": "Once the OS has established a connection, it can be accepted as an ordinary socket. The peer's port number is the temporary number assigned earlier, so the original destination is looked up from it.",
+   "links": {
+    "upstream.dial": "Asks for a connection to the original destination",
+    "kernel.relay": "Has the two joined"
+   }
+  },
+  "kernel.redirect": {
+   "name": "Via nftables",
+   "role": "Connections redirected by the kernel",
+   "text": "The opening that receives connections redirected by nftables. The OS records the original destination on the socket, so it is asked for. If the destination turns out to be this program itself, that would be a loop, so the connection is closed.",
+   "links": {
+    "kernel.accept": "Receives connections in the same form",
+    "upstream.dial": "Asks for a connection to the original destination",
+    "kernel.relay": "Has the two joined"
+   }
+  },
+  "kernel.relay": {
+   "name": "Relay",
+   "role": "Joins two sockets",
+   "text": "It carries data between two sockets, the app side and the upstream side. Small amounts are read into user space and written. Once the volume proves to be large, it switches to moving data directly inside the kernel through a pipe, which removes the cost of copying into this program's memory."
+  }
+ }
+}

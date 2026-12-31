@@ -1,0 +1,47 @@
+{
+ "pieces": {
+  "io.pick": {
+   "name": "Choosing the method",
+   "role": "Picks the best one available",
+   "text": "In automatic mode it chooses io_uring if available, and otherwise epoll, kqueue or IOCP in that order. When an already opened TUN was passed in by an app, however, io_uring is moved down the list. io_uring can be unavailable because of an old kernel or container restrictions, so it is actually tried before deciding.",
+   "links": {
+    "io.uring": "First choice",
+    "io.epoll": "Second choice",
+    "io.others": "Other operating systems"
+   }
+  },
+  "io.completion": {
+   "name": "Completion slot",
+   "role": "Ask, and be called when it is done",
+   "text": "An upper layer asks \"read from this socket\", and when that finishes a function is called with the result. The callee returns either \"keep making the same request\" or \"stop\". The slot is embedded in the connection struct, so no memory is allocated per request.",
+   "links": {
+    "io.pick": "Relays to the chosen method",
+    "io.uring": "Can be asked as is",
+    "io.epoll": "Has it adapt"
+   }
+  },
+  "io.uring": {
+   "name": "io_uring",
+   "role": "Hands requests to the kernel in batches",
+   "text": "Requests are lined up in a queue in shared memory and handed over together with one system call, and the results are collected together as well. It also uses the form where one request keeps returning a result on every arrival, and the form where the buffers to read into are provided in advance."
+  },
+  "io.epoll": {
+   "name": "epoll",
+   "role": "Waits for \"can do\", then does it",
+   "text": "epoll only says \"this became readable\". So the operation is attempted first; if the answer is \"not now\" it waits, and when notified it tries again. In this way the upper layers see a completion-style interface."
+  },
+  "io.others": {
+   "name": "kqueue and IOCP",
+   "role": "For macOS, BSD and Windows",
+   "text": "kqueue on macOS and BSD and IOCP on Windows are wrapped in the same slot form. Like epoll, kqueue waits for \"can do\"; like io_uring, IOCP receives \"it is done\"."
+  },
+  "io.wake": {
+   "name": "Wake signal",
+   "role": "Wakes a waiting thread",
+   "text": "The way for another thread to tell a waiting worker there is work. On Linux, writing 8 bytes to a dedicated file descriptor ends the wait. At the end of its cycle a worker wakes all the workers it needs to in one go.",
+   "links": {
+    "io.uring": "Ends the wait"
+   }
+  }
+ }
+}

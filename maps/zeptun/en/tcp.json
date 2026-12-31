@@ -1,0 +1,95 @@
+{
+ "pieces": {
+  "tcp.input": {
+   "name": "Reception",
+   "role": "Finds which connection a packet belongs to",
+   "text": "The connection table is looked up by the packet's source and destination. If nothing is found and the packet is a SYN, a new connection is started. If it is not, a reset is returned. If the connection has migrated, the packet is forwarded to the worker it moved to.",
+   "links": {
+    "tcp.open": "Starts a new connection",
+    "tcp.segment": "Hands it to the existing connection",
+    "elastic.route": "Forwards what belongs to other workers"
+   }
+  },
+  "tcp.open": {
+   "name": "Opening a connection",
+   "role": "Settles the terms and creates the record",
+   "text": "Of the options the peer offered, only those the configuration allows are adopted. The amount carried per packet is decided from the smaller of the peer's announcement and the TUN's MTU. Our initial sequence number is made from a secret seed and the time, so that it is hard to guess from outside.",
+   "links": {
+    "worker.verdict": "Asks how to treat it",
+    "tcp.early": "Answers ahead of time",
+    "upstream.dial": "Asks for a connection to the destination"
+   }
+  },
+  "tcp.early": {
+   "name": "Early reply",
+   "role": "Starts accepting without waiting for upstream",
+   "text": "The ordinary thing would be to reply \"accepted\" only after connecting to the destination. With SOCKS5, however, the reply is sent before that. The app then sends its first data early, so it can ride in the same write as the request to the proxy. That saves one round trip.",
+   "links": {
+    "upstream.pipeline": "Entrusts the first data to it"
+   }
+  },
+  "tcp.segment": {
+   "name": "Receive checks",
+   "role": "Verifies the segment is within the acceptable range",
+   "text": "It checks that the sequence number falls inside the receive window we announced. If not, the payload is dropped and only the current state is sent back. Once a connection is established, a reset is accepted only if its number matches exactly, so that a forged reset cannot cut the connection.",
+   "links": {
+    "tcp.ack": "Processes the acknowledgment number",
+    "tcp.rx": "Stores the data"
+   }
+  },
+  "tcp.rx": {
+   "name": "Receive buffer",
+   "role": "Puts arriving data in order",
+   "text": "In-order data is placed in a ring of up to 64 slots. Large data is not copied; the slot points at the box of the packet that arrived. Small data is copied and appended to the previous slot. Data that arrived ahead of its turn is held in a separate 16 slots.",
+   "links": {
+    "packet.pool": "Keeps referring to the boxes",
+    "tcp.pump": "Has it passed upstream"
+   }
+  },
+  "tcp.ack": {
+   "name": "ACK processing",
+   "role": "Learns what arrived and notices loss",
+   "text": "When the peer reports \"received up to here\", that much is removed from the send queue and the round-trip time is measured again. If the same number is reported three times in a row, or the data received out of order reaches three packets' worth, something in between is judged to be lost.",
+   "links": {
+    "tcp.cc": "Has the sending rate adjusted",
+    "tcp.output": "Has retransmissions and new data sent"
+   }
+  },
+  "tcp.cc": {
+   "name": "Congestion control",
+   "role": "Decides how much may be sent at once",
+   "text": "The amount that may be sent starts small and doubles as acknowledgments arrive. When loss is noticed it is reduced, and after that it grows slowly. The growth rule can be chosen from CUBIC and NewReno. With CUBIC, a loss reduces it to 0.7 times.",
+   "without": "It would send without regard to the capacity of the link, repeating loss and retransmission.",
+   "links": {
+    "tcp.output": "Tells it the limit"
+   }
+  },
+  "tcp.output": {
+   "name": "Transmit",
+   "role": "Adds headers and sends",
+   "text": "It first sends what needs retransmitting, then new data. The amount is limited to the smaller of the congestion-control limit and the peer's free receive window. If the TUN accepts large chunks, many packets' worth is handed over as one.",
+   "links": {
+    "device.tx": "Hands over the packets",
+    "tcp.timers": "Arms the retransmission deadline"
+   }
+  },
+  "tcp.timers": {
+   "name": "Retransmit and lifetime",
+   "role": "For when no reply comes",
+   "text": "If the deadline passes with no acknowledgment, the sending amount goes back to the minimum, the data is retransmitted, and the deadline is doubled. After 15 failures in a row the connection is dropped. If the peer's window stays at 0, a probe is sent from time to time. Connections idle for a long time are closed here too.",
+   "links": {
+    "tcp.output": "Has it retransmit"
+   }
+  },
+  "tcp.pump": {
+   "name": "Upstream handoff",
+   "role": "Mediates between the app and upstream",
+   "text": "Data from the app is passed upstream in a single write that points at the boxes lined up in the ring. The receive window opens by exactly the amount passed on. Reading from upstream happens only while there is room in the queue of data waiting to go to the app. If one side is slow, the other is naturally made to wait.",
+   "without": "The fast side would keep sending and memory would grow without limit.",
+   "links": {
+    "upstream.finish": "Receives word that it connected",
+    "tcp.output": "Has what came from upstream sent"
+   }
+  }
+ }
+}

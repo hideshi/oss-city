@@ -1,5 +1,7 @@
 # OSSの街
 
+[English](README.en.md)
+
 ![Gitの街](docs/git.png)
 
 **街を開く：** [Git](https://hideshi.github.io/oss-city/git.html) ・ [SQLite](https://hideshi.github.io/oss-city/sqlite.html) ・ [Zeptun](https://hideshi.github.io/oss-city/zeptun.html)
@@ -11,27 +13,37 @@ OSSの内部構造を3Dの街として見せる仕組みです。領域は街区
 - `scripts/build.py` 地図を検証し、行番号を引き、1枚のHTMLにまとめる（Python標準ライブラリのみ）
 - `viewer/city.html` 3Dの街のひな形（three.js 0.180.0をCDNから読む）
 - `viewer/puzzle.html` 前の版。`--view puzzle` で平面のパズルになる
-- `docs/` 作成済みの街（`git.html`、`sqlite.html`、`zeptun.html`。ブラウザで開くだけで動く）
+- `docs/` 作成済みの街（`git.html`、`sqlite.html`、`zeptun.html`。ブラウザで開くだけで動く）。英語版は `docs/en/`
 - `maps/sqlite/` SQLiteの地図（129か所、操作3つ）
 - `maps/git/` Gitの地図（177か所、操作5つ、v2.98.0）
 - `maps/zeptun/` [Zeptun](https://github.com/Noisemux/zeptun)の地図（99か所、操作5つ）。コメントが1行もない、公開されたばかりのZigのコードで試したもの
+- `maps/<名前>/en/` 各地図の英語の訳文
 
 ```
 git clone https://github.com/sqlite/sqlite
 git -C sqlite checkout ad7e236b4ce94f315ffb04037a70b5d533b3656a
-python3 scripts/build.py maps/sqlite sqlite -o docs/sqlite.html
+python3 scripts/build.py maps/sqlite sqlite -o docs/sqlite.html --alt en/sqlite.html
 
 git clone https://github.com/git/git
 git -C git checkout v2.98.0
-python3 scripts/build.py maps/git git -o docs/git.html
+python3 scripts/build.py maps/git git -o docs/git.html --alt en/git.html
 
 git clone https://github.com/Noisemux/zeptun
 git -C zeptun checkout ec93fcc
-python3 scripts/build.py maps/zeptun zeptun -o docs/zeptun.html
+python3 scripts/build.py maps/zeptun zeptun -o docs/zeptun.html --alt en/zeptun.html
 ```
 
 検証プログラムが確かめるのは、出典のファイルとシンボルが実在すること、つながり先があること、盤面に穴や重なりがないこと、どのピースも先に置いたピースにつながること、操作の行き先が実在する建物であることです。解説文の正しさは確かめません。
 
+## 言語
+
+地図は日本語で書いてあります。訳文は `maps/<名前>/<言語>/` に置き、同じidをキーにして文章だけ（名前、役割、解説、つながりの説明、操作の手順）を持たせます。場所、出典、つながり先は元の地図を使うので、訳文と元の地図で構造がずれることはありません。`--lang en` を付けると訳文に差し替わり、訳のないピースや、つながり先が合わないピースがあれば止まります。`--alt` は、別の言語のページへのリンクを付けます。
+
+```
+python3 scripts/build.py maps/git git -o docs/en/git.html --lang en --alt ../git.html
+```
+
+英語の訳文は、日本語からAIが訳したものです。用語は各OSSで使われている言い方に合わせましたが、英語話者の確認は受けていません。
 
 ## 推奨モデル
 

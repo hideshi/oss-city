@@ -1,0 +1,131 @@
+{
+ "version": "3.56.0 (development)",
+ "summary": "A library that takes SQL, translates it to bytecode, runs it, and stores everything safely in a single file.",
+ "pieces": {
+  "api": {
+   "name": "API",
+   "role": "The front desk for the application",
+   "text": "SQLite is not a server. It is a library that runs inside the application. The application just calls C functions, with no network round trip and no process switch. This front desk goes in first.",
+   "without": "Applications would have to touch internal structs directly, and every internal change would break them."
+  },
+  "parse": {
+   "name": "Parser",
+   "role": "Turns SQL text into a tree",
+   "text": "The SQL the API receives is just a string. The parser cuts it into tokens, fits them to the grammar, and reshapes them into tree structures such as Select and Expr.",
+   "without": "Every later stage works on the tree, so nothing could start.",
+   "links": {
+    "api": "Receives the string from prepare"
+   }
+  },
+  "codegen": {
+   "name": "Code generator",
+   "role": "Translates the tree to bytecode",
+   "text": "SQLite does not execute the tree directly. It walks the tree of a SELECT or INSERT and writes out a list of instructions for a virtual machine. The parser's grammar rules call into here directly once a statement has been read.",
+   "without": "The tree would have to be walked again on every run, and a statement could not be reused cheaply.",
+   "links": {
+    "parse": "Receives the finished tree"
+   }
+  },
+  "planner": {
+   "name": "Query planner",
+   "role": "Decides how to fetch the data",
+   "text": "The same WHERE clause can differ in speed by orders of magnitude depending on which index is used and which table is read first. The code generator calls the planner when it handles FROM and WHERE. The planner picks the cheapest plan and also writes the instructions for its loops.",
+   "without": "Every join and every search would be a brute-force scan of all rows.",
+   "links": {
+    "codegen": "Is handed the WHERE clause"
+   }
+  },
+  "ext": {
+   "name": "Extensions",
+   "role": "Adds functions and tables from outside",
+   "text": "SQL functions, and virtual tables that look like ordinary tables, can be added later. Full-text search and R-trees are built on this mechanism too. The planner also asks a virtual table \"what would it cost to fetch rows under this condition?\"",
+   "without": "Neither JSON nor full-text search could be added without modifying the core.",
+   "links": {
+    "api": "Registration functions sit at the front desk",
+    "planner": "Answers with the cost of a virtual table"
+   }
+  },
+  "vdbe": {
+   "name": "Virtual machine (VDBE)",
+   "role": "Runs the bytecode",
+   "text": "Everything above this point is translation; everything below is execution. The VDBE runs the instructions written by the code generator and the planner, one at a time. What sqlite3_step really does is turn this machine until the next row comes out.",
+   "without": "Nothing would run the translated result. This is the one link between the upper half and the lower half.",
+   "links": {
+    "codegen": "Receives the instruction list",
+    "planner": "Receives the loop instructions",
+    "ext": "Calls registered functions and virtual tables"
+   }
+  },
+  "btree": {
+   "name": "B-tree",
+   "role": "Keeps rows in a searchable order",
+   "text": "Tables and indexes are both stored as trees sorted by key. The virtual machine only asks a cursor to \"jump to this key\" or \"move to the next one\"; it knows nothing about the shape of the tree.",
+   "without": "Finding a row would mean reading the whole file every time.",
+   "links": {
+    "vdbe": "Answers the cursor instructions"
+   }
+  },
+  "pager": {
+   "name": "Pager",
+   "role": "Page-level I/O and the all-or-nothing guarantee",
+   "text": "To the B-tree, the file is a set of numbered, fixed-size pages. The pager creates that illusion, and makes sure that even if power is lost midway, the outcome is either \"everything was written\" or \"nothing happened\".",
+   "without": "A crash during a write would corrupt the file. This is the center of SQLite's reliability.",
+   "links": {
+    "btree": "Hands out pages by number"
+   }
+  },
+  "pcache": {
+   "name": "Page cache",
+   "role": "Keeps pages that were read in memory",
+   "text": "It holds on to pages that have been read once, and also manages the list of modified (dirty) pages. Only the pager uses it directly; the B-tree is not aware of it.",
+   "without": "Even the root page of a tree would be read from disk again every time.",
+   "links": {
+    "pager": "Lends space to hold pages"
+   }
+  },
+  "wal": {
+   "name": "WAL",
+   "role": "The other method: append instead of overwrite",
+   "text": "Changes are not written over the main file; they are appended to the end of a separate file. Readers keep seeing the old version, so reads can continue during a write. When journal_mode=WAL, the pager uses this in place of the journal.",
+   "without": "Only the classic rollback-journal method would remain, which locks readers out while a write is committed.",
+   "links": {
+    "pager": "Takes over reads and writes in WAL mode"
+   }
+  },
+  "os": {
+   "name": "OS layer (VFS)",
+   "role": "Hides the differences between operating systems",
+   "text": "The bottom layer: file reads and writes, syncing, and locking gathered into tables of functions. The pager and the WAL touch files only through these tables, so swapping the tables makes SQLite run in a different environment.",
+   "without": "Unix and Windows branches would be scattered through every layer above.",
+   "links": {
+    "pager": "Reads and writes the database and the journal",
+    "wal": "Handles the WAL file and shared memory"
+   }
+  },
+  "x.tx": {
+   "name": "Transactions",
+   "role": "All-or-nothing, kept across layers",
+   "text": "This is not a feature that lives in one place. The virtual machine decides when a transaction starts and ends, the B-tree holds the read/write state, the pager or the WAL makes it possible to undo, and the OS layer does the syncing and locking."
+  },
+  "x.lock": {
+   "name": "Locking and concurrency",
+   "role": "Taking turns on the same file",
+   "text": "There are three kinds with different natures: file locks between processes, mutexes between threads, and B-tree table locks between connections that use shared cache. They are easy to mix up, so it helps to keep in mind which layer is being discussed."
+  },
+  "x.schema": {
+   "name": "Schema",
+   "role": "Table and index definitions held in memory",
+   "text": "Definitions are stored in the sqlite_schema table as the text of their CREATE statements. When needed, SQLite reads them back with its own parser and builds Schema structs. When a number in the file (the schema cookie) changes, old instruction lists are rebuilt."
+  },
+  "x.mem": {
+   "name": "Memory management",
+   "role": "Looks after allocation, including failure",
+   "text": "Each connection gets a set of small fixed-size slots (lookaside) that speed up the many small allocations and frees during SQL parsing. An allocation failure is recorded on the connection, and each layer cleans up before returning the error."
+  },
+  "x.err": {
+   "name": "How errors travel",
+   "role": "Return values passed from bottom to top",
+   "text": "C has no exceptions, so nearly every function returns a result code and the caller checks it every time. An I/O error in the OS layer changes the pager's state, stops the virtual machine, and finally shows up at the front desk as an extended error code."
+  }
+ }
+}

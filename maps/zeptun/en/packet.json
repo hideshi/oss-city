@@ -1,0 +1,46 @@
+{
+ "pieces": {
+  "packet.pool": {
+   "name": "Buffer pool",
+   "role": "Lends and takes back same-sized boxes",
+   "text": "A block of memory is reserved at startup, divided into boxes of equal size, and lent out. Each box has 128 bytes of headroom at the front, so headers can be added in front later. References are counted, and only a box nobody uses any more goes back to the pool.",
+   "without": "Memory would be allocated for every packet, which is slow.",
+   "links": {
+    "packet.remote": "Another worker's box goes to its owner",
+    "packet.trim": "Has the surplus looked at"
+   }
+  },
+  "packet.remote": {
+   "name": "Returns to another pool",
+   "role": "Back to the owner without a lock",
+   "text": "A box can become unneeded in the hands of a worker other than the one that borrowed it. In that case it is linked onto the head of the owner's \"return list\" in a way that cannot be corrupted by concurrent access. The owner collects them during its own cycle."
+  },
+  "packet.trim": {
+   "name": "Return the surplus",
+   "role": "Gives unused memory back to the OS",
+   "text": "About once a second it looks for boxes in excess of the recent peak usage and returns the memory of their contents to the OS. The bookkeeping for the box is kept, so it can be used again at once when needed. After a traffic peak passes, memory use goes down."
+  },
+  "packet.parse": {
+   "name": "Parsing",
+   "role": "Works out where the headers are",
+   "text": "It reads the IPv4 and IPv6 headers and works out whether TCP, UDP or ICMP follows, and at which byte the payload begins. TCP options are read too. Malformed packets are rejected here.",
+   "links": {
+    "packet.pool": "Reads the content of a box",
+    "packet.checksum": "Verifies when needed"
+   }
+  },
+  "packet.checksum": {
+   "name": "Checksums",
+   "role": "Produces the verification sum",
+   "text": "The IP, TCP and UDP checksums are sums taken 16 bits at a time. Instructions that add many at once are used when available. When only the addresses were rewritten, the whole packet is not summed again; a shortcut subtracts the old value and adds the new one."
+  },
+  "packet.gso": {
+   "name": "Segmentation",
+   "role": "Large chunks into normal-sized packets",
+   "text": "It cuts a large chunk into packets of a size the receiver can take. On each cut the TCP sequence number is advanced and the length and checksum are fixed up. It is not used when the receiver accepts chunks whole.",
+   "links": {
+    "packet.checksum": "Fixes the checksums"
+   }
+  }
+ }
+}

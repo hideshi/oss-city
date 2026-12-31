@@ -1,0 +1,63 @@
+{
+ "pieces": {
+  "device.open": {
+   "name": "Open the TUN",
+   "role": "Creates the virtual device",
+   "text": "It opens /dev/net/tun and turns it into a device by giving a name and flags. To use several queues, it opens the same name again. The OS then distributes flows among the queues.",
+   "links": {
+    "device.offload": "Negotiates the features"
+   }
+  },
+  "device.offload": {
+   "name": "Offload negotiation",
+   "role": "Gets permission for large packets",
+   "text": "It tells the OS \"checksums may be left uncomputed\" and \"TCP and UDP may be handed over as large unsegmented chunks\". Four combinations are tried, starting with the greediest, and the first accepted is used. Fewer packets means the per-packet cost is saved outright.",
+   "links": {
+    "device.rx": "Receives the chunks whole",
+    "device.tx": "Hands over the chunks whole"
+   }
+  },
+  "device.rx": {
+   "name": "Receive",
+   "role": "Reads the packets the OS sent",
+   "text": "It reads directly into a buffer borrowed from the pool. With io_uring, empty buffers are handed over in advance and only the result comes back on each arrival. Otherwise, once told the device is readable, it reads up to 64 packets in a row.",
+   "links": {
+    "packet.pool": "Borrows a buffer",
+    "worker.dispatch": "Hands over the packet it read"
+   }
+  },
+  "device.tx": {
+   "name": "Transmit",
+   "role": "Writes packets to the OS",
+   "text": "When a reply packet is written to the TUN, the OS receives it as if it had arrived from outside. A TCP reply points to the header and to the data in the send-queue buffers and is written in one call without copying. If the device does not accept large chunks, they are cut to normal size here and the checksums are filled in.",
+   "links": {
+    "packet.gso": "Asks for segmentation"
+   }
+  },
+  "device.coalesce": {
+   "name": "Coalesced writes",
+   "role": "Glues pass-through packets together",
+   "text": "Used in the mode where packets are passed to the application without being interpreted. Among the packets the application sends back, those on the same connection with consecutive sequence numbers are joined, the later data appended to the earlier packet, to make one large packet. They are written out together at the end of the cycle.",
+   "links": {
+    "device.tx": "Writes the combined packets"
+   }
+  },
+  "device.queues": {
+   "name": "Attach and detach queues",
+   "role": "Changes the number of openings while running",
+   "text": "Queues can be added or detached while running. The OS stops distributing to a detached queue. Scaling the number of workers is built on this feature.",
+   "links": {
+    "device.open": "Opens again under the same name"
+   }
+  },
+  "device.external": {
+   "name": "Injection from an app",
+   "role": "When the TUN is not opened here",
+   "text": "On Android and iOS the OS gives the app a handle for the VPN. That handle is used as it is, or the app passes packets through a function. Packets passed in are copied into a dedicated pool, queued, and the worker is woken.",
+   "links": {
+    "device.rx": "Hands them to the worker in the same form",
+    "worker.inbox": "Wakes the worker and hands them over"
+   }
+  }
+ }
+}

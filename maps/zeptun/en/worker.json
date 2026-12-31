@@ -1,0 +1,76 @@
+{
+ "pieces": {
+  "worker.loop": {
+   "name": "Cycle",
+   "role": "Wait, advance, process, send",
+   "text": "First it waits for events, for no longer than the time until the next timer. When it wakes it advances the timers, empties the inbox, and finally sends out all accumulated output. If nothing happens, it sleeps for up to 30 seconds.",
+   "without": "Nobody would drive the parts in turn.",
+   "links": {
+    "io.completion": "Waits for events",
+    "worker.wheel": "Advances the clock",
+    "worker.inbox": "Looks in the inbox",
+    "worker.flush": "Sends everything out at the end",
+    "worker.stats": "Records the state of the pool"
+   }
+  },
+  "worker.wheel": {
+   "name": "Timer wheel",
+   "role": "Manages tens of thousands of deadlines cheaply",
+   "text": "Deadlines are sorted into 1024 slots at 1-millisecond intervals. Deadlines further away go into a coarser second level and are moved to the first level as they approach. Arming and cancelling are just putting into and taking out of a slot, which suits uses like TCP retransmission where timers are re-armed constantly.",
+   "links": {
+    "tcp.timers": "Reports expired deadlines"
+   }
+  },
+  "worker.inbox": {
+   "name": "Inbox",
+   "role": "Deliveries from other workers",
+   "text": "The box where other workers leave packets that were not theirs and connection-migration records. Items can be put in without a lock. Each packet carries a count of how many times it has been forwarded and is dropped when that reaches 15, to keep it from circulating forever.",
+   "links": {
+    "worker.dispatch": "Sorts the packets that arrived",
+    "elastic.transfer": "Passes on migration records"
+   }
+  },
+  "worker.dispatch": {
+   "name": "Dispatch",
+   "role": "Decides where a packet goes",
+   "text": "It parses the headers and sends fragments off for reassembly. For a packet whose TTL has run out, it returns the ICMP that says so. Otherwise it hands the packet to the handler for TCP, UDP or ICMP. For TCP, if the kernel route will take it, that comes first.",
+   "links": {
+    "packet.parse": "Has the headers read",
+    "worker.frag": "Leaves fragments with it",
+    "worker.verdict": "Has the treatment of a new flow decided",
+    "tcp.input": "Hands over TCP",
+    "udp.session": "Hands over UDP",
+    "udp.icmp": "Hands over ICMP",
+    "kernel.nat": "Hands over TCP it can delegate"
+   }
+  },
+  "worker.frag": {
+   "name": "Fragment reassembly",
+   "role": "Restores IP packets that were split",
+   "text": "A packet that was split because it was too large is held until all of it is there. Fragments with the same source, destination and identification number form one set, and the ranges received are recorded. If the set is not complete by the deadline, it is discarded.",
+   "links": {
+    "worker.dispatch": "Returns it once complete"
+   }
+  },
+  "worker.verdict": {
+   "name": "Per-connection verdict",
+   "role": "Asks the app what to do",
+   "text": "If the embedding app has registered a function, it is asked when a new flow starts in the built-in TCP or UDP. There are four answers: to the proxy, direct, drop silently, or reject. It is asked only once, at the start of the flow. TCP that goes through the kernel route is not asked about."
+  },
+  "worker.flush": {
+   "name": "Flush",
+   "role": "Outputs everything at the end of the cycle",
+   "text": "During processing, packets are not written at once; only a flag saying \"there is something to send\" is set. At the end of the cycle everything is sent together in the order UDP, TCP, TUN, and other workers are woken together too. This reduces the number of system calls.",
+   "links": {
+    "tcp.output": "Has the flagged connections send",
+    "device.coalesce": "Has what built up written",
+    "io.wake": "Wakes the others"
+   }
+  },
+  "worker.stats": {
+   "name": "Counters",
+   "role": "Counts what happened and how often",
+   "text": "Packets received, retransmissions, buffer shortages and so on are counted per worker. Only the owning worker does the counting, so no lock is needed. When viewed from outside, the workers' counts are added up."
+  }
+ }
+}

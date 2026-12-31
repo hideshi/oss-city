@@ -1,0 +1,89 @@
+{
+ "pieces": {
+  "pack.file": {
+   "name": "Pack layout",
+   "role": "Objects laid end to end",
+   "text": "A simple form: a header, a run of compressed objects, and at the end a hash of the whole. Each object is stored either whole or as a delta against another."
+  },
+  "pack.idx": {
+   "name": "Index",
+   "role": "Looks up a position from a hash",
+   "text": "A pack can only be read in sequence, so a list in hash order is kept in a separate file. A table of counts per leading byte narrows the range, and a binary search does the rest.",
+   "without": "The whole pack would have to be read to get one object out.",
+   "links": {
+    "pack.file": "Tells where things are"
+   }
+  },
+  "pack.midx": {
+   "name": "Multi-pack index",
+   "role": "Looks into many packs at once",
+   "text": "As packs increase, their indexes would have to be consulted one by one. If there is a file that combines all the indexes, that is consulted first.",
+   "links": {
+    "pack.idx": "Bundles several indexes"
+   }
+  },
+  "pack.rev": {
+   "name": "Reverse index",
+   "role": "Looks up the entry from a position",
+   "text": "The index is in hash order, so it cannot answer \"what is at this position?\" or \"where does the next one start?\" A list in position order is kept separately and used, for example, when sending a copy as it is.",
+   "links": {
+    "pack.midx": "Built for the multi-pack index too",
+    "pack.idx": "Makes lookups work in the other direction"
+   }
+  },
+  "pack.window": {
+   "name": "Open only a part",
+   "role": "Reads a huge file through windows",
+   "text": "A pack can be several GB. Only the range needed is mapped into memory, and unused windows are closed first so that too much is never open.",
+   "links": {
+    "pack.file": "Maps only the range needed"
+   }
+  },
+  "pack.read": {
+   "name": "Extraction",
+   "role": "Follows the delta chain down to its base",
+   "text": "If the object is a delta it goes down to its base, and if that is a delta too, down again. On reaching an object stored whole, it applies the deltas in order on the way back.",
+   "links": {
+    "pack.idx": "Receives the position",
+    "pack.window": "Reads the content"
+   }
+  },
+  "pack.cache": {
+   "name": "Base cache",
+   "role": "Does not rebuild the same base repeatedly",
+   "text": "Walking history uses the middle of the same chains over and over. Reconstructed bases are remembered, up to 96 MB by default, and the least recently used are dropped first.",
+   "links": {
+    "pack.read": "Lets it start from partway down the chain"
+   }
+  },
+  "pack.bitmap": {
+   "name": "Bitmaps",
+   "role": "Reachability computed in advance",
+   "text": "For selected commits, \"every object reachable from here\" is recorded with one bit per object. What has to be sent then comes from adding and subtracting bits, without walking history.",
+   "without": "The server would walk the entire history again for every clone.",
+   "links": {
+    "pack.rev": "Maps positions to bit numbers",
+    "history": "Saves the traversal work"
+   }
+  },
+  "pack.delta": {
+   "name": "Delta format",
+   "role": "\"Copy from here\" and \"insert this\"",
+   "text": "A delta is a sequence of two kinds of instruction: copy so many bytes from somewhere in the base, or insert new bytes. Line boundaries play no part, so it works for images and the like too.",
+   "links": {
+    "pack.read": "Defines how they are applied",
+    "pack.window": "Reads the compactly written instructions"
+   }
+  },
+  "pack.build": {
+   "name": "Building",
+   "role": "Brings similar objects together and packs them",
+   "text": "Not every combination can be tried, so objects likely to be similar are placed near each other and deltas are tried only between neighbors. What to include, how to order it, what to use as a base: these choices decide the size of both storage and transfer.",
+   "without": "Packing would give no more saving than laying the objects side by side.",
+   "links": {
+    "pack.delta": "Tries deltas",
+    "pack.bitmap": "Quickly finds what to include"
+   }
+  }
+ }
+}

@@ -1,0 +1,109 @@
+{
+ "pieces": {
+  "btree.shared": {
+   "name": "Shared state",
+   "role": "Separates what the connection owns from what the file owns",
+   "text": "Btree is per connection; BtShared is per file. Normally they are one to one, but with shared cache several connections point to one BtShared.",
+   "links": {
+    "pager": "Owns one pager"
+   }
+  },
+  "btree.cursor": {
+   "name": "Cursor",
+   "role": "Descends from root to leaf, then moves in order",
+   "text": "It remembers the route from the root as a stack of pages. On each page a binary search picks where to descend next. Moving to the next row usually means just shifting by one inside the leaf.",
+   "links": {
+    "btree.shared": "Is registered in a list while open",
+    "btree.page": "Holds on to the pages it passed through"
+   }
+  },
+  "btree.page": {
+   "name": "Page layout",
+   "role": "Variable-length rows packed into a fixed-size box",
+   "text": "The header and a \"cell pointer array\" grow from the front, the cell bodies grow from the back, and the gap between is free space. Only the pointer array is kept in key order, so a row can be inserted without moving the bodies.",
+   "links": {
+    "pager.get": "Asks for the page to be loaded"
+   }
+  },
+  "btree.cell": {
+   "name": "Cell",
+   "role": "One entry in the tree",
+   "text": "A table leaf holds a rowid and data; an index holds only the key. Cells on interior levels also carry a child page number. Lengths are written as variable-length integers, so smaller values take fewer bytes.",
+   "links": {
+    "btree.page": "Packed in from the back of the page"
+   }
+  },
+  "btree.overflow": {
+   "name": "Overflow pages",
+   "role": "Moves large rows out of the page",
+   "text": "Whatever does not fit in the cell continues on a chain of dedicated pages. The first part stays in the cell, so a table with its short columns first can be read without following the chain.",
+   "links": {
+    "btree.cell": "The last 4 bytes point to the next page"
+   }
+  },
+  "btree.insert": {
+   "name": "Insert and delete",
+   "role": "Adds and removes leaf cells",
+   "text": "It finds the place with a cursor, builds a cell, and slots it in. If other cursors are looking at the same tree, it first has them save their position as a key so they can search again later.",
+   "links": {
+    "btree.cursor": "Finds the place",
+    "btree.cell": "Builds the new cell",
+    "pager.write": "Makes the page writable before changing it"
+   }
+  },
+  "btree.balance": {
+   "name": "Balancing",
+   "role": "Redivides pages that overflow",
+   "text": "When an insert overfills a page or a delete leaves it too empty, the content is shared out with neighboring pages. If the parent is affected, the same thing repeats toward the root.",
+   "without": "The tree would keep growing on one side and searches would lose their speed.",
+   "links": {
+    "btree.insert": "Called on overflow"
+   }
+  },
+  "btree.free": {
+   "name": "Free pages",
+   "role": "Reuses pages that are no longer needed",
+   "text": "A freed page does not disappear from the file. It is linked into a list and waits for the next allocation. That is why the file does not shrink after a DELETE.",
+   "links": {
+    "btree.balance": "Supplies new pages for splits",
+    "btree.cell": "Supplies pages for overflow"
+   }
+  },
+  "btree.tx": {
+   "name": "Transaction state",
+   "role": "Tracks reading versus writing",
+   "text": "Three states: none, read, and write. Only one writer is allowed per BtShared. Commit is split into two phases, and the actual guarantee is left to the pager.",
+   "links": {
+    "btree.shared": "Writes the state there",
+    "pager": "Asks for locks and commit"
+   }
+  },
+  "btree.header": {
+   "name": "File header",
+   "role": "A 100-byte self-description at the start",
+   "text": "The start of page 1 holds the page size, the text encoding, the head of the free-page list, the schema cookie, and more. It is read when a transaction begins, which also checks that this is an SQLite file at all.",
+   "links": {
+    "btree.tx": "Checked at the start"
+   }
+  },
+  "btree.ptrmap": {
+   "name": "Pointer map",
+   "role": "A reverse lookup from child to parent",
+   "text": "Used only when auto-vacuum is enabled. Moving a page from the end of the file into a free slot requires fixing the parent that points to it, and this is the table that finds that parent.",
+   "links": {
+    "btree.header": "Learns from the header whether it is enabled",
+    "btree.page": "Fixes the parent of a moved page",
+    "btree.overflow": "Records the parents of overflow pages too"
+   }
+  },
+  "btree.check": {
+   "name": "Integrity check",
+   "role": "Verifies that the trees are not corrupt",
+   "text": "This is what PRAGMA integrity_check runs. It walks every tree and checks that each page is used exactly once and that keys are in the right order.",
+   "links": {
+    "btree.free": "Counts the free-page list as well",
+    "btree.overflow": "Checks the length of the chains"
+   }
+  }
+ }
+}

@@ -1,0 +1,102 @@
+{
+ "pieces": {
+  "merge.front": {
+   "name": "Choosing the approach",
+   "role": "Is a merge needed at all?",
+   "text": "If the other side is an ancestor of ours, nothing is done. If we are an ancestor of the other side, just advancing the branch is enough (fast-forward). Only when neither holds is a real merge performed."
+  },
+  "merge.three": {
+   "name": "Three-way comparison",
+   "role": "Compares the base and both sides",
+   "text": "Comparing only the two sides cannot tell which one made a change. Add the base, and the side that equals the base is known to be \"unchanged\", so the changed side can be taken. The number and order of commits do not matter.",
+   "without": "A line one side deleted could not be told apart from a line the other side added.",
+   "links": {
+    "merge.front": "Used when really needed",
+    "history.base": "Has the base found"
+   }
+  },
+  "merge.ort": {
+   "name": "ort",
+   "role": "The default merge strategy",
+   "text": "It processes the three trees together and builds the resulting tree in memory. The working tree is touched only at the end. That is why merging works even on a server with no working tree.",
+   "links": {
+    "merge.three": "Applies it to whole trees"
+   }
+  },
+  "merge.driver": {
+   "name": "Content handler",
+   "role": "Chooses a method by file type",
+   "text": "Following attributes, it chooses one of: ordinary line-based merging, binary (never mixed), keep both, or an external command set up by the user.",
+   "links": {
+    "work.attr": "Asks which method applies",
+    "merge.front": "Handles content, apart from the overall approach"
+   }
+  },
+  "merge.text": {
+   "name": "Line merge",
+   "role": "Overlays two diffs",
+   "text": "It takes the diff from the base to ours and from the base to theirs separately, then overlays them in order of position. Changes that do not overlap are both taken. If they overlap and are the same change they become one; if they differ, conflict markers are written.",
+   "links": {
+    "merge.driver": "Chosen as the ordinary method",
+    "merge.three": "Uses the same idea on lines",
+    "diff.lines": "Takes a diff twice"
+   }
+  },
+  "merge.conflict": {
+   "name": "Leave the conflict",
+   "role": "Puts it in a form a person can take over",
+   "text": "The working tree gets the text with markers, and the index keeps three versions: base, ours and theirs. A resolution tool can redisplay things any way it likes from these three.",
+   "links": {
+    "merge.text": "Receives the parts that could not be resolved",
+    "merge.ort": "Written out at the end",
+    "stage.conf": "Placed in three separate stages"
+   }
+  },
+  "merge.rerere": {
+   "name": "Remembered resolutions",
+   "role": "Never resolves the same conflict twice",
+   "text": "It remembers the shape of a conflict together with the result a person produced. When the same conflict comes up again, the resolution is applied automatically. It is enabled by configuration and pays off with repeated rebases.",
+   "links": {
+    "merge.conflict": "Records the conflict before and after"
+   }
+  },
+  "merge.seq": {
+   "name": "Todo list",
+   "role": "Applies one at a time, in order",
+   "text": "rebase and cherry-pick execute a file of commands such as pick, squash and edit from the top. Even when they stop on a conflict, the rest is still in the file, so they can resume from there.",
+   "links": {
+    "merge.rerere": "Uses remembered resolutions when it stops",
+    "merge.text": "Stops here on a conflict"
+   }
+  },
+  "merge.pick": {
+   "name": "Transplant one commit",
+   "role": "A three-way merge based on the parent",
+   "text": "It merges with the parent of the commit to be moved as the base, the current HEAD as ours, and that commit as theirs. revert simply swaps the base and theirs.",
+   "without": "Rewriting history would need a separate mechanism.",
+   "links": {
+    "merge.seq": "Carries out one command",
+    "merge.ort": "Asks it with a different base"
+   }
+  },
+  "merge.apply": {
+   "name": "Apply a patch",
+   "role": "Works back from a diff in text form",
+   "text": "A diff that arrived by email or the like is applied by finding the place from the surrounding lines. If that fails, the original content can be found from the hashes written in the patch, and it switches to a three-way merge.",
+   "links": {
+    "merge.pick": "The alternative route when the objects are missing",
+    "merge.seq": "git am can also resume where it stopped"
+   }
+  },
+  "merge.stash": {
+   "name": "Stash",
+   "role": "Work in progress becomes commits too",
+   "text": "stash saves the state of the working tree and the index as ordinary commits. Restoring them is a merge. There is no special storage; everything is managed with one ref and its log.",
+   "links": {
+    "merge.apply": "Keeps it as commits, not as a diff",
+    "merge.rerere": "Conflicts on restore are treated the same way",
+    "refs.log": "Keeps the list in the reflog"
+   }
+  }
+ }
+}

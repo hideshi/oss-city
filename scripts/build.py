@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """地図を検証し、ソースの行番号を引き、1枚のHTMLにまとめる。
-使い方: build.py <地図のフォルダ> <対象ソースのフォルダ> [-o 出力.html]
+使い方: build.py <地図のフォルダ> <対象ソースのフォルダ> [-o 出力.html] [--lang en] [--alt 別の言語のページ]
+--lang を付けると、<地図のフォルダ>/<言語>/ にある訳文で文章を差し替える。構造は元の地図をそのまま使う。
 エラーがあれば終了コード1で止まり、HTMLは作らない。"""
 import argparse, glob, json, os, re, sys
 
 ap = argparse.ArgumentParser()
 ap.add_argument("map"); ap.add_argument("source"); ap.add_argument("-o", "--out"); ap.add_argument("--view", default="city", choices=["city", "puzzle"])
+ap.add_argument("--lang", help="訳文のフォルダ名（例: en）。省くと地図の元の言語"); ap.add_argument("--alt", help="別の言語のページへのリンク先（例: en/git.html）")
 a = ap.parse_args()
 errors, warns, cache = [], [], {}
 
@@ -130,6 +132,43 @@ for f in flows:
         if s[0] not in byid: errors.append(f"flows/{f['id']}: 行き先 {s[0]} がない")
         elif s[0] in levels or byid[s[0]].get("cross"): errors.append(f"flows/{f['id']}: {s[0]} は建物ではない")
 
+# ---- 訳文の差し替え。訳すのは文章だけで、id、場所、出典、つながり先は元の地図のまま ----
+lang = index.get("lang", "ja")
+if a.lang and a.lang != lang:
+    lang = a.lang; td = os.path.join(a.map, lang); tr = {}
+    def tload(name):
+        q = os.path.join(td, name)
+        if not os.path.exists(q): errors.append(f"訳文 {lang}/{name} がない"); return {}
+        return load(q)
+    ti = tload("index.json")
+    for k in ("version", "summary"):
+        if ti.get(k): index[k] = ti[k]
+        else: errors.append(f"訳文 {lang}/index.json: {k} がない")
+    for lv in levels: tr.update(tload((lv or "index") + ".json").get("pieces", {}))
+    for i in tr:
+        if i not in byid: errors.append(f"訳文 {i}: 元の地図にないid")
+    for i, p in byid.items():
+        t = tr.get(i)
+        if not t: errors.append(f"訳文 {i}: ない"); continue
+        for k in ("name", "role", "text"):
+            if t.get(k): p[k] = t[k]
+            else: errors.append(f"訳文 {i}: {k} がない")
+        if bool(p.get("without")) != bool(t.get("without")): errors.append(f"訳文 {i}: without の有無が元と違う")
+        elif p.get("without"): p["without"] = t["without"]
+        if set(t.get("links", {})) != set(p["links"]): errors.append(f"訳文 {i}: links の相手が元と違う")
+        else: p["links"] = {k: t["links"][k] for k in p["links"]}
+    tf = tload("flows.json").get("flows", {}) if flows else {}
+    for f in flows:
+        t = tf.get(f["id"])
+        if not t or not t.get("name") or len(t.get("steps", [])) != len(f["steps"]) or not all(t["steps"]): errors.append(f"訳文 flows/{f['id']}: ないか、手順の数が元と違う"); continue
+        f["name"] = t["name"]
+        for s, x in zip(f["steps"], t["steps"]): s[1] = x
+    if re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", json.dumps([levels, flows, index["summary"], index["version"]], ensure_ascii=False)) and lang == "en": warns.append("英語の訳文に、かなか漢字が残っている")
+TITLE = {"ja": "{}の街", "en": "{} City"}
+DESC = {"ja": "{}の内部構造を、3Dの街として見せる解説ページ。領域は街区、部品は建物、つながりは道路になる。見て回る、解説を読みながら1棟ずつ建てる、代表的な操作を荷物の動きで追う、の3通りで使う。",
+        "en": "The internals of {} shown as a 3D city. Areas are districts, parts are buildings, and connections are roads. Explore it, build it one building at a time while reading the explanations, or follow a typical operation as a truck drives its route."}
+ALT = {"ja": ("English", "en"), "en": ("日本語", "ja")}
+
 def body(ref, n):
     """定義の行から、字下げのない } までの行数。関数の大きさの目安。"""
     if ">" in ref: ref = ref.partition(">")[0]; n = find(ref)[0]
@@ -164,9 +203,11 @@ for w in warns: print("注意:", w)
 for e in errors: print("誤り:", e)
 if errors: sys.exit(1)
 if a.out:
-    data = {k: index[k] for k in ("project", "version", "repo", "commit", "summary")}; data["levels"] = levels; data["flows"] = flows
+    data = {k: index[k] for k in ("project", "version", "repo", "commit", "summary")}; data["lang"] = lang; data["levels"] = levels; data["flows"] = flows
+    if a.alt: data["alt"] = {"href": a.alt, "label": ALT.get(lang, ALT["en"])[0], "lang": ALT.get(lang, ALT["en"])[1]}
     for p in byid.values(): p["size"] = sum(body(r, n) for r, n in zip(p["src"], p["lines"]))
     tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../viewer", a.view + ".html"), encoding="utf-8").read()
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    html = tpl.replace("{{PROJECT}}", re.sub(r"[<>&\"]", "", index["project"])).replace("{{DATA}}", js)
+    name = re.sub(r"[<>&\"]", "", index["project"])
+    html = tpl.replace("{{LANG}}", lang).replace("{{TITLE}}", TITLE.get(lang, TITLE["en"]).format(name)).replace("{{DESC}}", DESC.get(lang, DESC["en"]).format(name)).replace("{{PROJECT}}", name).replace("{{DATA}}", js)
     open(a.out, "w", encoding="utf-8").write(html); print("書き出し:", a.out, len(html), "文字")

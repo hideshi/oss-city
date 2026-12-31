@@ -1,0 +1,100 @@
+{
+ "pieces": {
+  "stage.entry": {
+   "name": "Entry",
+   "role": "The record for one path",
+   "text": "One row holds the path, the content hash, the type and permissions, and the file's modification time and size. Entries are sorted by path, and as a rule there are no rows for directories."
+  },
+  "stage.read": {
+   "name": "Reading",
+   "role": "Turns one file back into the table",
+   "text": "Nearly every operation reads the whole thing, so speed matters. The file is mapped into memory, and if there are many entries they are read in parts by several threads. Extension data follows at the end.",
+   "links": {
+    "stage.entry": "Builds the entries"
+   }
+  },
+  "stage.stat": {
+   "name": "Change detection",
+   "role": "Decides without reading contents",
+   "text": "The saved modification time, size, inode number and so on are compared with the file as it is now. If all are the same, the file is taken to be unchanged. This is why status is fast.",
+   "without": "Tens of thousands of files would be read and hashed every time.",
+   "links": {
+    "stage.read": "Uses the saved values",
+    "work": "Examines the current files"
+   }
+  },
+  "stage.racy": {
+   "name": "Racy timestamps",
+   "role": "Catches a rewrite in the same instant",
+   "text": "If a file is rewritten with the same size right after add, both time and size can look the same. So for files whose time is the same as or later than the index's own, the contents are compared as well.",
+   "links": {
+    "stage.stat": "Covers the cases it cannot tell apart"
+   }
+  },
+  "stage.add": {
+   "name": "Add",
+   "role": "The core of git add",
+   "text": "It first checks for changes and does nothing if there are none. If the file changed, the content is stored as an object and its hash is written into the entry. In other words, the content is stored before commit.",
+   "links": {
+    "stage.entry": "Creates or replaces the entry",
+    "odb": "Stores the content first",
+    "work.convert": "Has it put into storage form"
+   }
+  },
+  "stage.conf": {
+   "name": "Conflict stages",
+   "role": "Represents unresolved paths with stages",
+   "text": "An ordinary entry is stage 0. During a conflict the same path appears up to three times: 1 is the common ancestor, 2 is ours, 3 is theirs. add removes the three and returns the path to stage 0.",
+   "links": {
+    "stage.add": "Goes back to normal once resolved",
+    "stage.entry": "Lets the same path appear more than once",
+    "merge": "Receives conflicts"
+   }
+  },
+  "stage.ctree": {
+   "name": "Cache-tree",
+   "role": "Remembers trees already written",
+   "text": "For each directory, the hash of the tree made last time is saved. When a file inside changes, only the saved values from there up to the root are invalidated. The next commit rebuilds only the invalid parts.",
+   "without": "Fixing one file would mean rebuilding the tree of every directory.",
+   "links": {
+    "stage.conf": "Cannot be built while anything is unresolved",
+    "odb": "Writes the trees"
+   }
+  },
+  "stage.fsmon": {
+   "name": "Change notification",
+   "role": "Removes even the need to check",
+   "text": "It asks a daemon \"what has changed since last time?\", and files not mentioned are not examined at all. The work of checking times one by one is saved too. It is enabled by configuration.",
+   "links": {
+    "stage.stat": "Reduces the files to examine"
+   }
+  },
+  "stage.write": {
+   "name": "Writing",
+   "role": "Writes the whole thing and renames",
+   "text": "There are no partial updates: the complete new index is written to index.lock and renamed into place. Another Git running at the same time stops, saying that index.lock exists.",
+   "links": {
+    "stage.add": "Saves the changed table",
+    "stage.conf": "Writes the stages out as well"
+   }
+  },
+  "stage.sparse": {
+   "name": "Sparse index",
+   "role": "Collapses unused areas to one row",
+   "text": "When only part of the tree is checked out, a directory outside that part is collapsed into a single row. When code that does not support the collapsed form is reached, the index is expanded to full length before being handed over.",
+   "links": {
+    "stage.write": "Has a shorter table written",
+    "stage.ctree": "Replaces a directory with one row holding its tree hash"
+   }
+  },
+  "stage.split": {
+   "name": "Split index",
+   "role": "A large base plus small changes",
+   "text": "The large unchanging part is kept in a shared file and only the changes are written to a small file. It cannot be used together with the sparse index.",
+   "links": {
+    "stage.sparse": "Only one of the two can be chosen",
+    "stage.write": "Reduces the amount written"
+   }
+  }
+ }
+}

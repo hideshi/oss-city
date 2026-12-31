@@ -1,0 +1,37 @@
+{
+ "pieces": {
+  "btree.balance.main": {
+   "name": "Dispatcher",
+   "role": "Chooses which repair to use",
+   "text": "If the current page is overfull or too empty, it repairs it, then moves up to the parent and checks again. It stops at the level where nothing is wrong.",
+   "links": {
+    "btree.insert": "Called after an insert or a delete"
+   }
+  },
+  "btree.balance.quick": {
+   "name": "Append on the right",
+   "role": "A shortcut that speeds up sequential inserts",
+   "text": "When rowids keep increasing, the page that overflows is always the rightmost one. Instead of sharing with a neighbor, it adds a new page on the right and puts just the one entry there, expecting the following inserts to fill it.",
+   "links": {
+    "btree.balance.main": "Chosen when the rightmost leaf overflows"
+   }
+  },
+  "btree.balance.deeper": {
+   "name": "Push the root down",
+   "role": "The only place the tree gets taller",
+   "text": "The root's page number is written in the schema, so the root cannot move. Its content is copied to a new child, and the root becomes an empty page that points only to that child.",
+   "links": {
+    "btree.balance.main": "Chosen when the root overflows"
+   }
+  },
+  "btree.balance.nonroot": {
+   "name": "Redistribute with siblings",
+   "role": "Repacks up to three pages at once",
+   "text": "It gathers all the cells of the page and its left and right siblings and divides them again over as many pages as needed. The page count can go up or down, and the dividers in the parent are rewritten. This is the most complex part; a failure midway is rescued by rolling the whole thing back.",
+   "links": {
+    "btree.balance.deeper": "Splits the child after the root was pushed down",
+    "btree.balance.main": "Every other case"
+   }
+  }
+ }
+}

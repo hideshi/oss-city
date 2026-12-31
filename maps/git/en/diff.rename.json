@@ -1,0 +1,43 @@
+{
+ "pieces": {
+  "diff.rename.exact": {
+   "name": "Exactly the same",
+   "role": "Decided by hash alone",
+   "text": "First it looks for pairs whose content hashes are equal. No file has to be read, so this is the cheapest and most certain step. Pairs found here are removed from the later candidates."
+  },
+  "diff.rename.base": {
+   "name": "Same file name",
+   "role": "Guesses that only the directory changed",
+   "text": "Most renames move a file without changing its name. Pairs with the same name are examined first and settled if they pass a stricter threshold than usual.",
+   "links": {
+    "diff.rename.exact": "Searches among what is left"
+   }
+  },
+  "diff.rename.limit": {
+   "name": "Giving-up line",
+   "role": "Stops when there are too many combinations",
+   "text": "The rest is brute force: comparisons equal to the number deleted times the number added. With the git diff default, beyond 1000 by 1000 it stops looking for inexact renames and says so.",
+   "links": {
+    "diff.rename.base": "Decides from how many remain"
+   }
+  },
+  "diff.rename.score": {
+   "name": "Similarity score",
+   "role": "Measures the shared content",
+   "text": "Pairs whose sizes are too different are dropped before reading. For the rest, the content is cut into small chunks and scored by how much was copied.",
+   "links": {
+    "diff.rename.limit": "Done only within the limit",
+    "diff.rename.base": "Uses the same yardstick for same-name pairs"
+   }
+  },
+  "diff.rename.pair": {
+   "name": "Choose the pairs",
+   "role": "Joins them from the highest score down",
+   "text": "Only the top four candidates are kept for each destination, and pairs are settled from the highest score. A source that has already been used is not chosen again, unless copies are being detected.",
+   "links": {
+    "diff.rename.score": "Receives the scores",
+    "diff.rename.exact": "Leaves settled pairs alone"
+   }
+  }
+ }
+}

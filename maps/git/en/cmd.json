@@ -1,0 +1,70 @@
+{
+ "pieces": {
+  "cmd.dispatch": {
+   "name": "Dispatch",
+   "role": "Picks the handler for the subcommand",
+   "text": "It looks the command name up in a table of names and functions and, if found, calls that function inside the same process. The table also states conditions such as \"needs a repository\" or \"needs a working tree\", which are prepared before the call."
+  },
+  "cmd.alias": {
+   "name": "Aliases and externals",
+   "role": "Handles names not in the table",
+   "text": "If the name is not in the table, Git looks for an executable called git-name; failing that, it expands an alias from the configuration and tries again. Ordinary built-in commands cannot be overridden by an alias, so that they always mean the same thing.",
+   "links": {
+    "cmd.dispatch": "Has it retry with the expanded name"
+   }
+  },
+  "cmd.repo": {
+   "name": "Repository discovery",
+   "role": "Looks for .git, upward and upward",
+   "text": "It walks from the current directory up through the parents until it finds .git. If the owner is someone else, it refuses, so that configuration or hooks planted by another person are not run unknowingly.",
+   "without": "You could not run commands from inside a subdirectory.",
+   "links": {
+    "cmd.dispatch": "Does the preparation before the call"
+   }
+  },
+  "cmd.config": {
+   "name": "Configuration",
+   "role": "Layers several files in order",
+   "text": "System, user, repository and worktree files are read in that order, and finally values from environment variables and the command line are laid on top. For a single-valued setting, the value read last wins. That is why per-repository settings take priority.",
+   "links": {
+    "cmd.repo": "Reads the settings of the place that was found"
+   }
+  },
+  "cmd.opts": {
+   "name": "Option parsing",
+   "role": "Keeps option syntax uniform",
+   "text": "Each command declares its options in a table. Abbreviations, negated forms and help output are produced by shared code, so no command has to write them itself.",
+   "links": {
+    "cmd.config": "Overrides configured values with arguments"
+   }
+  },
+  "cmd.run": {
+   "name": "Child processes",
+   "role": "Starts another command and connects to it",
+   "text": "The command to run, the pipes to connect and the environment variables are passed together in one struct. There is also a way to run children in parallel, used by submodule fetches and hooks.",
+   "links": {
+    "cmd.repo": "Passes the discovered location on via environment variables"
+   }
+  },
+  "cmd.hook": {
+   "name": "Hooks",
+   "role": "Inserts user code at fixed moments",
+   "text": "Before a commit, before a push and so on, it runs scripts the user has put in place. If a \"pre\" hook reports failure, the operation is aborted. Multiple hooks written in the configuration file are handled too.",
+   "links": {
+    "cmd.run": "Has the script started",
+    "cmd.config": "Reads hooks listed in the configuration"
+   }
+  },
+  "cmd.commit": {
+   "name": "Example: commit",
+   "role": "The route one commit takes",
+   "text": "This follows git commit to show how the parts so far actually work. It fixes the index, writes the trees and the commit, and moves the ref last. Inside, the steps are laid out in order.",
+   "links": {
+    "cmd.hook": "Calls several hooks along the way",
+    "cmd.opts": "Receives the arguments",
+    "stage": "Reads the draft",
+    "refs": "Advances the branch"
+   }
+  }
+ }
+}

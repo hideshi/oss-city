@@ -1,0 +1,46 @@
+{
+ "pieces": {
+  "wal.ckpt.limit": {
+   "name": "Set the safe range",
+   "role": "Never overtakes a reader",
+   "text": "It looks at the read marks in shared memory one by one and uses the oldest position among the marks in use as the upper limit. A read transaction left open for a long time holds things up here.",
+   "links": {
+    "wal.snapshot": "Examines the read marks"
+   }
+  },
+  "wal.ckpt.iter": {
+   "name": "Sort by page",
+   "role": "Only the newest copy of each page",
+   "text": "The WAL is in write order, so it is re-sorted by page number, keeping only the newer copy of any duplicate. That means fewer writes to the main file, in orderly sequence.",
+   "links": {
+    "wal.ckpt.limit": "Prepared once it is known there is something to move"
+   }
+  },
+  "wal.ckpt.sync": {
+   "name": "Sync the WAL",
+   "role": "Gets the source to disk",
+   "text": "Before the main file is overwritten, it makes sure the WAL has really reached disk. After a crash midway, the pages can be copied from the WAL again. It is the same \"make the backup durable first\" idea as the journal method.",
+   "links": {
+    "wal.ckpt.limit": "Done after the range is set",
+    "os.sync": "Asks for fsync"
+   }
+  },
+  "wal.ckpt.copy": {
+   "name": "Copy to the main file",
+   "role": "Writes one page at a time",
+   "text": "It reads from the WAL in the sorted order and writes each page to its place in the main file. A frame outside the range is skipped. The result is the same however many times it is done, so it can be redone after a crash.",
+   "links": {
+    "wal.ckpt.iter": "Takes pages in sorted order",
+    "wal.ckpt.limit": "Skips anything past the limit"
+   }
+  },
+  "wal.ckpt.done": {
+   "name": "Record progress",
+   "role": "Shares how far the copy got",
+   "text": "If the whole WAL was moved, the main file is synced as well, and the number of frames moved is written to shared memory. If everything has been moved, the next reader does not need to look at the WAL.",
+   "links": {
+    "wal.ckpt.copy": "Written after the copy finishes"
+   }
+  }
+ }
+}

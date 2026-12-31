@@ -1,0 +1,52 @@
+{
+ "pieces": {
+  "work.switch.walk": {
+   "name": "Walk side by side",
+   "role": "Advances through several trees at once",
+   "text": "It moves through the current tree, the target tree and the index, lined up in name order. All of them are sorted by path, so a single pass is enough to match them up."
+  },
+  "work.switch.same": {
+   "name": "Skip if identical",
+   "role": "Never enters a branch with the same hash",
+   "text": "If a directory has the same hash on both sides, its content is the same. When conditions allow, the trees are not opened and it advances using only what is saved in the index.",
+   "links": {
+    "work.switch.walk": "Reduces the trees to read"
+   }
+  },
+  "work.switch.rule": {
+   "name": "Merge rules",
+   "role": "Decides what to do with one path",
+   "text": "The rules differ for one, two or three trees. A switch uses the two-tree rules, and for a path that is the same in the current and target trees, local changes are carried over as they are.",
+   "links": {
+    "work.switch.walk": "Judges the lined-up entries",
+    "work.switch.same": "Handles only where there are differences"
+   }
+  },
+  "work.switch.verify": {
+   "name": "Do-not-clobber check",
+   "role": "Protects files being edited",
+   "text": "It checks that each file due to be rewritten has not changed from what the index recorded. It also checks that no untracked file would be overwritten. If there is even one problem, the whole operation is called off.",
+   "links": {
+    "work.switch.rule": "Examines the paths chosen for rewriting"
+   }
+  },
+  "work.switch.apply": {
+   "name": "Actually write",
+   "role": "Removes first, then creates",
+   "text": "After all checks are done, the files to remove are removed first and then the new files are written. In the opposite order, a directory could not be created where a file used to be.",
+   "links": {
+    "work.switch.verify": "Starts once the checks are done",
+    "work.write": "Asks for the checkout"
+   }
+  },
+  "work.switch.commit": {
+   "name": "Finalize",
+   "role": "Swaps in the table and HEAD",
+   "text": "The new index is finalized by renaming it from its lock file, and then the target of HEAD is changed.",
+   "links": {
+    "work.switch.apply": "Done after the files are written",
+    "refs.head": "Changes where HEAD points"
+   }
+  }
+ }
+}

@@ -1,0 +1,61 @@
+{
+ "pieces": {
+  "net.fetch.refs": {
+   "name": "The other side's list",
+   "role": "Asks how far it has got",
+   "text": "It receives a list of ref names and hashes. In protocol version 2 it can ask for only the kinds of names it needs. If everything is already here, it ends at this point."
+  },
+  "net.fetch.have": {
+   "name": "List what we have",
+   "role": "Our commits, newest first",
+   "text": "It sends the tips it wants (want) and commits it already has (have). The number sent at a time is increased while watching the replies. Not everything is listed.",
+   "links": {
+    "net.fetch.refs": "Asks for the tips it lacks"
+   }
+  },
+  "net.fetch.skip": {
+   "name": "Skipping negotiator",
+   "role": "Walks back with widening gaps",
+   "text": "As an alternative to listing neighboring commits one at a time, there is a method that skips ahead, widening the gap by 1.5 times whenever there is no reply. Round trips go down, but it may overshoot the boundary a little and receive some extra.",
+   "links": {
+    "net.fetch.have": "Decides the order in which to list"
+   }
+  },
+  "net.fetch.common": {
+   "name": "Common point found",
+   "role": "The other side says \"enough\"",
+   "text": "The other side replies to commits it knows. Once everything from the wanted tips down to common commits is connected, it announces that it is ready and starts sending the pack.",
+   "without": "The whole history would be received every time.",
+   "links": {
+    "net.fetch.skip": "Replies to the commits that were listed"
+   }
+  },
+  "net.fetch.store": {
+   "name": "Receive the pack",
+   "role": "Unpacks it if it is small",
+   "text": "With 100 objects or more, the pack is kept and indexed as it is; with fewer, it is unpacked into individual files. This keeps small packs from multiplying.",
+   "links": {
+    "net.fetch.common": "Receives only the difference",
+    "net.index": "Has an index built if it is large"
+   }
+  },
+  "net.fetch.connect": {
+   "name": "Connectivity check",
+   "role": "Is everything really here?",
+   "text": "It walks from the new tips until it reaches refs that already exist, checking that nothing is missing. Refs are not moved until this passes. That is why history is not broken even if the connection drops midway.",
+   "links": {
+    "net.fetch.store": "Verifies what was received",
+    "history.objs": "Has the traversal done"
+   }
+  },
+  "net.fetch.update": {
+   "name": "Move the refs",
+   "role": "Finally advances the tracking refs",
+   "text": "It moves tracking refs such as origin/main and shows what changed. Tags that point into the fetched history are added along with them. Bringing the changes into your own branch is a separate operation.",
+   "links": {
+    "net.fetch.connect": "Moves them after the check passes",
+    "refs.tx": "Moves them together"
+   }
+  }
+ }
+}

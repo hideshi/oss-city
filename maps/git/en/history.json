@@ -1,0 +1,100 @@
+{
+ "pieces": {
+  "history.name": {
+   "name": "Reading names",
+   "role": "Turns HEAD~3 into a hash",
+   "text": "It peels off the symbols from the end. ~ means so many generations of first parents, ^ picks which parent, and @{} goes back through the log of a ref. Finally it looks the rest up as a ref name or an abbreviated hash."
+  },
+  "history.walk": {
+   "name": "Traversal",
+   "role": "Walks back, newest first",
+   "text": "The starting points go into a queue ordered by date; the newest commit is taken out and its parents are put in. That is all it repeats. It advances only as far as needed, which is why log can print its first line at once.",
+   "without": "Commits could not be shown as a single sequence.",
+   "links": {
+    "history.name": "Receives the starting points",
+    "odb": "Reads the parent hashes"
+   }
+  },
+  "history.show": {
+   "name": "Display",
+   "role": "Lays commits out in the chosen format",
+   "text": "It fills in the commit's author, message and so on according to the format given. For lists of branches, the refs side has its own formatting code.",
+   "links": {
+    "history.walk": "Writes them in the order they come out"
+   }
+  },
+  "history.range": {
+   "name": "Range calculation",
+   "role": "A..B means \"in B and not in A\"",
+   "text": "Commits on the side to be excluded are marked \"uninteresting\", and the mark spreads to their parents. So that nothing leaks through even when some commit dates are wrong, it goes a little further once it seems to be finished.",
+   "links": {
+    "history.walk": "Narrows what will be output beforehand",
+    "history.name": "Resolves the two ends"
+   }
+  },
+  "history.path": {
+   "name": "Limit by path",
+   "role": "Only where that file changed",
+   "text": "The trees of a commit and its parent are compared for the given paths only. If they are the same, the commit is skipped. At a merge, side branches are pruned by following only a parent whose content is the same.",
+   "links": {
+    "history.walk": "Leaves out unrelated commits",
+    "diff": "Has the trees compared"
+   }
+  },
+  "history.bloom": {
+   "name": "Changed-path filters",
+   "role": "Answers \"not changed\" instantly",
+   "text": "For each commit, the paths it changed can be recorded in a small bit array. The answer \"not changed\" is certain, so the commit can be skipped without reading trees. On \"maybe changed\", it checks the normal way.",
+   "links": {
+    "history.path": "Reduces the number of comparisons"
+   }
+  },
+  "history.graph": {
+   "name": "Commit-graph",
+   "role": "Parents and dates kept together",
+   "text": "Decompressing and reading commits one at a time is slow, so parents, dates and trees are gathered into a fixed-width table. The changed-path bit arrays go here too. It is a copy kept for speed; Git works without it.",
+   "without": "With a large history, you would wait for the first line of log.",
+   "links": {
+    "history.bloom": "Holds the filters",
+    "history.walk": "Returns parents without decompressing"
+   }
+  },
+  "history.base": {
+   "name": "Common ancestor",
+   "role": "Paints two colors and finds where they meet",
+   "text": "It walks back from both tips, painting a different color from each; a commit that gets both colors is a candidate. Ancestors beyond that are marked \"stale\" and removed from the answer.",
+   "links": {
+    "history.range": "The idea of spreading marks is the same",
+    "merge": "Hands over the base"
+   }
+  },
+  "history.gen": {
+   "name": "Generation numbers",
+   "role": "Knows \"unreachable\" without walking",
+   "text": "Every commit has a larger number than its parents. A commit with a smaller number can never reach one with a larger number, so traversal can be cut off early. Unlike dates, this is not affected by wrong clocks.",
+   "links": {
+    "history.base": "Tells it when to stop",
+    "history.graph": "Recorded in the table"
+   }
+  },
+  "history.objs": {
+   "name": "Collect contents too",
+   "role": "From commits to trees and files",
+   "text": "Transfer and cleanup need everything, down to the trees and blobs a commit points to. Things already seen are marked, so the same directory is never entered twice.",
+   "links": {
+    "history.path": "Shares the idea of not opening the same tree repeatedly",
+    "pack.build": "Hands over what to include",
+    "history.walk": "Collects the contents of the commits that come out"
+   }
+  },
+  "history.blame": {
+   "name": "Blame",
+   "role": "Passes responsibility for each line to the parent",
+   "text": "At first every line is blamed on the newest commit. It takes a diff against the parent, and the lines that did not change are blamed on the parent. The lines left over are the ones written in that commit.",
+   "links": {
+    "history.graph": "Skips comparisons with parents using the filters",
+    "diff": "Works out line correspondences with the parent"
+   }
+  }
+ }
+}

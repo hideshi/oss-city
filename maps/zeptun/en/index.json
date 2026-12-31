@@ -1,0 +1,130 @@
+{
+ "version": "ec93fcc (as of 2026-12-27)",
+ "summary": "An engine that takes the IP packets the OS sends into a virtual link called a TUN, reassembles them into TCP and UDP conversations, and relays them to a SOCKS5 proxy or similar.",
+ "pieces": {
+  "entry": {
+   "name": "Entry and config",
+   "role": "Reads the configuration and starts the engine",
+   "text": "There are three ways in: the command line, a configuration file, and a C API. Whichever is used, everything is gathered into the same single configuration struct before being handed to the engine. How much memory to use is also estimated here.",
+   "links": {
+    "engine": "Hands over the configuration and starts it"
+   }
+  },
+  "engine": {
+   "name": "Headquarters",
+   "role": "Assembles, starts and stops the whole",
+   "text": "The owner of the whole engine. It opens the TUN, creates as many worker threads as needed, and sets up routing. Once running, it does not touch packets itself; it only handles start, stop, and reacting to network changes.",
+   "without": "Nothing would decide who prepares each part, or in what order.",
+   "links": {
+    "device": "Opens the TUN",
+    "route": "Installs the routes",
+    "worker": "Creates the workers and runs them",
+    "io": "Chooses how to wait",
+    "elastic": "Leaves the scaling of staff to it"
+   }
+  },
+  "route": {
+   "name": "Route setup",
+   "role": "Points the OS's traffic at the TUN",
+   "text": "A TUN that has only been created is used by nobody. An address is assigned, and rules saying \"this traffic goes to the TUN\" are installed in the OS. A mark is also set so that the engine's own traffic to the proxy does not come back into the TUN and form a loop.",
+   "links": {
+    "device": "Gives the TUN an address and routes"
+   }
+  },
+  "io": {
+   "name": "Event loop",
+   "role": "Waits for readable and writable",
+   "text": "Handling tens of thousands of connections on one thread needs a way to \"wait until any of them can make progress\". Each OS does this differently, so the differences are wrapped in a common form. The layers above do not care which method is in use."
+  },
+  "device": {
+   "name": "TUN front desk",
+   "role": "Exchanges packets with the OS",
+   "text": "To the OS, a TUN is an ordinary network device, but what lies beyond it is this program, not a cable. Packets the OS sends are read here, and reply packets are written here. It also negotiates handling large packets in one piece.",
+   "without": "There would be no opening to receive the OS's traffic, and nothing could start.",
+   "links": {
+    "packet": "Borrows buffers to read and write",
+    "worker": "Hands over the packets it read"
+   }
+  },
+  "packet": {
+   "name": "Packet tools",
+   "role": "Buffers, and reading and writing headers",
+   "text": "It lends out the memory that holds packets, decodes headers, and computes checksums. Every layer uses these tools. Memory that is no longer used is returned to the OS."
+  },
+  "worker": {
+   "name": "Worker cycle",
+   "role": "The loop one thread keeps turning",
+   "text": "A worker is one thread that repeats \"wait, advance the timers, process what arrived, send it all out\". Each worker has its own connection tables and buffers, so ordinary processing needs no locks.",
+   "without": "Nothing would decide who processes packets, timers and upstream replies, or when.",
+   "links": {
+    "io": "Waits for the next event",
+    "packet": "Reads headers to decide where things go",
+    "tcp": "Hands over TCP",
+    "udp": "Hands over UDP and ICMP",
+    "kernel": "Hands over TCP left to the kernel",
+    "device": "Writes out the replies that have built up"
+   }
+  },
+  "elastic": {
+   "name": "Elastic staffing",
+   "role": "Adds and removes workers to match load",
+   "text": "It starts with a single worker, adds more when things get busy, and removes them when things go quiet. When the number changes, live connections are moved to another worker without being cut. It operates only on Linux with the built-in TCP.",
+   "links": {
+    "worker": "Adds and removes workers",
+    "tcp": "Makes connections move",
+    "udp": "Makes sessions move",
+    "device": "Attaches and detaches queues"
+   }
+  },
+  "kernel": {
+   "name": "Kernel route",
+   "role": "Lets the OS's implementation handle TCP",
+   "text": "In place of implementing TCP itself, this route rewrites the destination of packets so that the OS's own TCP accepts them. It is available only on Linux. It uses the least CPU for bulk transfer, but connections cannot be moved between workers.",
+   "links": {
+    "upstream": "Has the destination connected",
+    "device": "Puts the rewritten packets back"
+   }
+  },
+  "tcp": {
+   "name": "Built-in TCP",
+   "role": "Plays the part of the TCP peer",
+   "text": "The user's application sends TCP believing it is talking to a faraway server. This part answers pretending to be that server and extracts the data that arrives. Retransmission, reordering and holding back from sending too much are all done here.",
+   "without": "A sequence of packets could not be turned back into a correctly ordered stream of data.",
+   "links": {
+    "upstream": "Passes the content upstream",
+    "device": "Sends out the reply packets",
+    "packet": "Holds buffers by reference"
+   }
+  },
+  "udp": {
+   "name": "UDP and DNS",
+   "role": "Handles UDP, DNS and ping",
+   "text": "UDP has no connections, so a table remembers \"more from the same sender\". DNS queries can be intercepted and answered at once with fake addresses. ICMP such as ping is handled here too.",
+   "links": {
+    "upstream": "Sends datagrams upstream",
+    "device": "Sends out the reply packets"
+   }
+  },
+  "upstream": {
+   "name": "Outbound connections",
+   "role": "Connects to the proxy or the destination",
+   "text": "The part that actually sends the extracted traffic out. It either exchanges a handshake with a SOCKS5 proxy and asks it to relay, or connects straight to the destination. The tricks for cutting handshake waiting time are collected here.",
+   "without": "The extracted data would have no way out."
+  },
+  "x.table": {
+   "name": "Flow table",
+   "role": "Looks up \"whose traffic is this?\"",
+   "text": "Source and destination addresses and ports are combined into one key for a table lookup. TCP connections, UDP sessions and fragment reassembly all use the same table implementation. When it is full, the entry unused for the longest time is evicted. A counter is advanced once before and once after each write, so other workers can peek at \"does it hold this now?\" without a lock."
+  },
+  "x.budget": {
+   "name": "Memory that follows traffic",
+   "role": "Used by volume, not by connection count",
+   "text": "Each connection's send buffer and receive window start small and grow, within a per-worker budget, only while data is being handled smoothly. Buffers that are no longer in use are inspected about once a second, and the pages of the surplus are returned to the OS. However many connections there are, memory does not grow unless data is flowing."
+  },
+  "x.comptime": {
+   "name": "Compile-time assembly",
+   "role": "Swaps parts by passing types as arguments",
+   "text": "A worker is a function that takes \"the event loop type\" as an argument, and the TCP and UDP parts take \"the worker type\". Differences between methods are not run-time branches; separate code is generated at compile time. Unused features can be removed entirely through build settings."
+  }
+ }
+}

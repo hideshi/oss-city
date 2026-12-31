@@ -1,0 +1,51 @@
+{
+ "pieces": {
+  "planner.loops.scan": {
+   "name": "Full scan",
+   "role": "The baseline that always works",
+   "text": "A candidate that reads the table from the start regardless of conditions. It guarantees that every table has at least one way to be read, and it is the baseline other candidates' costs are compared with."
+  },
+  "planner.loops.eq": {
+   "name": "Index search",
+   "role": "Narrows by equality and range",
+   "text": "Starting from the leftmost index column, it applies usable conditions and extends the candidate. An equality lets it go on to the next column; once an inequality is used, it stops there. This is why column order matters in a composite index.",
+   "links": {
+    "planner.loops.scan": "Extends candidates for each index"
+   }
+  },
+  "planner.loops.skip": {
+   "name": "Skip-scan",
+   "role": "Uses an index with no condition on its first column",
+   "text": "If the statistics show that the first index column has few distinct values, it hops through those values one by one and searches on the second column. Without ANALYZE this is never a candidate.",
+   "links": {
+    "planner.loops.eq": "Skips the first column and continues the same way",
+    "planner.stats": "Checks how few distinct values there are"
+   }
+  },
+  "planner.loops.cover": {
+   "name": "Covering index",
+   "role": "Avoids reading the table",
+   "text": "If every needed column is in the index, the trip to fetch the table row disappears. Even with no condition, scanning an index narrower than the table can be cheaper.",
+   "links": {
+    "planner.loops.scan": "Scans the index in place of the table"
+   }
+  },
+  "planner.loops.or": {
+   "name": "OR handling",
+   "role": "A different index for each branch",
+   "text": "A condition like a=1 OR b=2 cannot be narrowed by one index. It finds the best candidate for each branch and adds up the costs into a single candidate. Care is also needed not to output the same row twice.",
+   "links": {
+    "planner.loops.eq": "Looks for an index search for each branch"
+   }
+  },
+  "planner.loops.vtab": {
+   "name": "Virtual tables",
+   "role": "Asks the module for its cost",
+   "text": "The planner does not know the inside of such a table, so it passes the list of conditions and has xBestIndex answer which ones it can use and at what cost. It asks several times with different sets of conditions.",
+   "links": {
+    "planner.loops.or": "Asks inside OR branches as well",
+    "ext.vtab": "Calls xBestIndex"
+   }
+  }
+ }
+}
